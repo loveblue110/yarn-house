@@ -1,0 +1,49 @@
+/* Optional Google Drive sync. Each person's data goes into a hidden app folder in their OWN Drive
+   (scope drive.appdata: this app can see only its own files there, nothing else in their Drive). */
+(()=>{
+  const cfg=window.YARN_CONFIG||{};
+  const SCOPE="https://www.googleapis.com/auth/drive.appdata";
+  const API="https://www.googleapis.com/drive/v3/files",UP="https://www.googleapis.com/upload/drive/v3/files";
+  const $=s=>document.querySelector(s);
+  let token=null,exp=0,busy=false,dirty=false,timer=null,lastOk=localStorage.getItem("yarnDriveLast")||"";
+  const on=()=>localStorage.getItem("yarnDrive")==="on";
+  const status=t=>{const e=$("#drvStatus");if(e)e.textContent=t;const b=$("#drvBtn");if(b)b.title=t};
+  function loadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=()=>res();s.onerror=()=>rej(new Error("구글 로그인을 불러오지 못했어요"));document.head.append(s)})}
+  async function getToken(){if(token&&Date.now()<exp-60000)return token;await loadGis();
+    return new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:cfg.googleClientId,scope:SCOPE,
+      callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));token=r.access_token;exp=Date.now()+(+r.expires_in||3600)*1000;localStorage.setItem("yarnDrive","on");res(token)},
+      error_callback:e=>rej(new Error(e&&e.type==="popup_closed"?"로그인 창을 닫았어요":"구글 로그인에 실패했어요"))});
+      tc.requestAccessToken({prompt:""})})}
+  async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:"Bearer "+token}});if(r.status===401){token=null;throw new Error("로그인이 만료됐어요. 다시 동기화를 눌러 주세요")}if(!r.ok)throw new Error("드라이브 오류 "+r.status);return r}
+  async function list(){const out=[];let pt="";do{const r=await(await api(`${API}?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name)${pt?"&pageToken="+pt:""}`)).json();out.push(...r.files);pt=r.nextPageToken||""}while(pt);return out}
+  async function create(name,blob){const fd=new FormData();fd.append("metadata",new Blob([JSON.stringify({name,parents:["appDataFolder"]})],{type:"application/json"}));fd.append("file",blob);return(await api(`${UP}?uploadType=multipart&fields=id`,{method:"POST",body:fd})).json()}
+  async function overwrite(id,blob){return api(`${UP}/${id}?uploadType=media`,{method:"PATCH",body:blob})}
+  async function sync(interactive){if(busy){dirty=true;return}if(!cfg.googleClientId)return;
+    if(!interactive&&!(token&&Date.now()<exp-60000)){status("동기화하려면 ☁를 눌러 주세요");markBtn("need");return}
+    busy=true;dirty=false;markBtn("busy");status("동기화 중…");
+    try{await getToken();await yarnStore.ready;
+      const files=await list(),byName=new Map(files.map(f=>[f.name,f.id]));
+      let got=0;if(byName.has("data.json")){const remote=await(await api(`${API}/${byName.get("data.json")}?alt=media`)).json();got=await yarnStore.applyRemote(remote)}
+      const body=new Blob([JSON.stringify(yarnStore.syncState())],{type:"application/json"});
+      if(byName.has("data.json"))await overwrite(byName.get("data.json"),body);else await create("data.json",body);
+      const local=new Set(yarnStore.blobIds());let up=0,down=0;
+      for(const id of local)if(!byName.has("p-"+id)){const b=yarnStore.getBlob(id);if(b){await create("p-"+id,b);up++}}
+      for(const[name,fid]of byName)if(name.startsWith("p-")&&!local.has(name.slice(2))){const b=await(await api(`${API}/${fid}?alt=media`)).blob();await yarnStore.putBlob(name.slice(2),b);down++}
+      if(down)yarnStore.refresh();
+      lastOk=new Date().toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});localStorage.setItem("yarnDriveLast",lastOk);
+      status(`동기화 완료 · ${lastOk}${got?` · 받은 변경 ${got}개`:""}${up||down?` · 사진 ↑${up} ↓${down}`:""}`);markBtn("ok")}
+    catch(e){status(e.message||"동기화하지 못했어요");markBtn("err")}
+    busy=false;if(dirty){clearTimeout(timer);timer=setTimeout(()=>sync(false),3000)}}
+  function markBtn(st){const b=$("#drvBtn");if(!b)return;b.classList.toggle("hidden",!on());b.dataset.st=st;b.textContent=st==="busy"?"☁ …":st==="err"?"☁ !":st==="need"?"☁ 동기화":"☁"}
+  function disconnect(){try{if(token&&window.google)google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null;localStorage.removeItem("yarnDrive");status("연결을 끊었어요. 이 기기의 데이터는 그대로 있어요.");markBtn("off");drawBox()}
+  function drawBox(){const box=$("#drvBox");if(!box)return;box.classList.remove("hidden");
+    $("#drvGo").textContent=on()?"지금 동기화":"구글로 로그인하고 동기화 켜기";$("#drvOff").classList.toggle("hidden",!on());
+    if(!on())status("꺼져 있어요. 켜면 내 구글 드라이브의 숨김 앱 폴더에 데이터와 사진이 저장돼서 폰과 PC가 맞춰져요.");else if(lastOk&&!busy)status("마지막 동기화 "+lastOk)}
+  window.addEventListener("DOMContentLoaded",()=>{if(!cfg.googleClientId)return;
+    drawBox();markBtn(on()?"need":"off");
+    $("#drvGo").onclick=()=>sync(true).then(drawBox);
+    $("#drvOff").onclick=disconnect;
+    $("#drvBtn").onclick=()=>sync(true);
+    yarnStore.onChange(()=>{if(busy||!on())return;clearTimeout(timer);timer=setTimeout(()=>sync(false),4000)});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&on()&&token&&Date.now()<exp-60000)sync(false)})});
+})();
