@@ -568,6 +568,12 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
     <span class="hint" id="drvStatus"></span></div>
   <div class="acts"><button type="submit" class="btn ghost">닫기</button></div>
 </form></dialog>
+<dialog id="qrdlg" style="width:min(360px,92vw)"><form class="ed" method="dialog" style="grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center">
+  <h2>커피 한 잔 후원하기 ☕</h2>
+  <p class="hint" style="margin:0">카카오페이 송금은 휴대폰에서 열려요.<br>휴대폰 카메라로 QR을 찍어 주세요.</p>
+  <img id="qrImg" alt="카카오페이 송금 QR" style="width:220px;height:220px;margin:6px auto;display:block;background:#fff;border-radius:12px">
+  <div class="acts" style="justify-content:center;width:100%"><button type="submit" class="btn">닫기</button></div>
+</form></dialog>
 <div id="toast" class="toast hidden" role="status"><span id="toastTxt"></span><button id="undoBtn" class="hidden">되돌리기</button></div>
 
 <datalist id="brands"></datalist>
@@ -968,7 +974,8 @@ SF.addEventListener("submit",async e=>{e.preventDefault();if(!scol){$("#sMsg").t
 $("#sDel").onclick=async()=>{const b=$("#sDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="정말 삭제할까요?";setTimeout(()=>{b.dataset.sure="";b.textContent="삭제"},3000);return}
   b.dataset.sure="";b.textContent="삭제";const x=sedit;$("#sdlg").close();if(x)try{await scol.doc(x.id).delete();toast("삭제했어요")}catch(e){toast("삭제하지 못했어요")}};
 // support button (link set in config.js)
-{const u=(window.YARN_CONFIG||{}).supportUrl||"";const b=$("#coffeeBtn");if(/^https:\/\//.test(u)){b.href=u;b.classList.remove("hidden")}}
+{const u=(window.YARN_CONFIG||{}).supportUrl||"";const b=$("#coffeeBtn");if(/^https:\/\//.test(u)){b.href=u;b.classList.remove("hidden");const qr=(window.YARN_CONFIG||{}).supportQr||"";
+  if(qr)b.addEventListener("click",e=>{if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)))return;e.preventDefault();$("#qrImg").src=qr;$("#qrdlg").showModal()})}}
 // 한땀한땀: knitting time
 let sess=[],secol=null,tdoc=null,tm={state:"idle",start:0,from:0,acc:0,project:""},calY=new Date().getFullYear(),calM=new Date().getMonth(),selDay=today(),tTick=null;
 const pad2=n=>String(n).padStart(2,"0");
