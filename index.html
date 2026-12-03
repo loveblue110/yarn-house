@@ -790,7 +790,7 @@ function renderHome(){if(view!=="home")return;const H=$("#home");const yr=String
 let lowOpen=false;
 $("#home").addEventListener("click",e=>{const a=e.target.closest("[data-pid]"),b=e.target.closest("[data-yid]");
   if(a){const p=projs.find(x=>x.id===a.dataset.pid);if(p&&canWrite)openProj(p)}else if(b){const y=items.find(x=>x.id===b.dataset.yid);if(y&&canWrite)openForm(y)}});
-const ERP={home:["대시보드","My yarn List / 홈"],yarn:["실 재고 관리","My yarn List / 실 목록"],proj:["작품 관리","My yarn List / 작품"],hook:["코바늘 관리","My yarn List / 코바늘"],sup:["부자재 관리","My yarn List / 부자재"],time:["작업기록","My yarn List / 작업기록"]};
+const ERP={home:["나의 뜨개방","My yarn List / 홈"],yarn:["실 재고 관리","My yarn List / 실 목록"],proj:["작품 관리","My yarn List / 작품"],hook:["코바늘 관리","My yarn List / 코바늘"],sup:["부자재 관리","My yarn List / 부자재"],time:["작업기록","My yarn List / 작업기록"]};
 function erpBar(){const e=ERP[view]||ERP.home;$("#erpT").textContent=e[0];$("#erpS").textContent=e[1];const d=new Date();$("#erpD").textContent=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")} (${"일월화수목금토"[d.getDay()]})`}
 function setView(v){view=v;erpBar();document.body.dataset.v=v;$("#tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("#addBtn").textContent=v==="proj"?"+ 작품 추가":v==="hook"?"+ 코바늘 추가":v==="sup"?"+ 부자재 추가":"+ 실 추가";renderProj();renderHooks();renderSup();renderTime();renderHome()}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)});
