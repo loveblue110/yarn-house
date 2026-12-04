@@ -98,6 +98,7 @@ html:root .skins button#drvBtn{font-size:15px;line-height:1}
 html[data-skin=green]{--bg:#f2f7ec;--panel:#e4efd8;--card:#fcfef9;--ink:#24331f;--soft:#5d7154;--line:#d3e3c3;
 --acc:#8cbf73;--accInk:#142710;--band:#d5e8c2;--bandInk:#24331f;--danger:#b5452f;
 --topSoft:#53704a;--statLine:#bfd8a8;--stat:#e9f3de;--num:#477a32;--tab:rgba(255,255,255,.5);--hf:Jua,"Noto Sans KR",sans-serif}
+.tphead{display:flex;align-items:center;justify-content:space-between;gap:8px}.tpnew{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.tpnew:hover{border-color:var(--ink)}html[data-skin=simple] .tpnew{border-radius:6px;border-width:1px}
 .skins{position:absolute;top:0;right:0;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--topSoft)}
 .skins button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer;padding:0}
 html:root .skins button.bkbtn{width:auto;height:28px;border-radius:999px;padding:0 10px;font-size:12px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);margin-right:6px;outline:0}
@@ -382,7 +383,7 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
     </a>
     <section class="panel timer">
       <h2>뜨개 타이머<small id="tToday"></small></h2>
-      <label class="f">무엇을 뜨고 있나요?<select id="tProj"></select></label>
+      <div class="f"><div class="tphead"><label for="tProj">무엇을 뜨고 있나요?</label><button type="button" class="tpnew" id="tNewProj">+ 작품 등록하기</button></div><select id="tProj"></select></div>
       <div class="clock" id="tClock" aria-live="off">00:00:00</div>
       <div class="tstate" id="tState">시작을 누르면 시간이 흘러가요</div>
       <div class="tbtns"><button type="button" class="btn" id="tStart">▶ 시작</button><button type="button" class="btn ghost" id="tPause" disabled>❚❚ 일시정지</button><button type="button" class="btn ghost" id="tStop" disabled>■ 정지·저장</button></div>
@@ -874,6 +875,7 @@ async function applyStock(oldU,newU){const a=sumBy(oldU),b=sumBy(newU),warn=[];
     const nb=r2(num(y.balls)-d);if(nb<0)warn.push(yName(y));try{await col.doc(id).update({balls:Math.max(0,nb),updatedAt:Date.now()})}catch(e){warn.push(yName(y)+"(저장 실패)")}}
   return warn}
 $("#pCancel").onclick=()=>$("#pdlg").close();
+let pFromTimer=false;$("#pdlg").addEventListener("close",()=>{setTimeout(()=>{pFromTimer=false},0)});
 PF.addEventListener("submit",async e=>{e.preventDefault();if(!pcol){$("#pMsg").textContent="저장소에 연결되지 않았어요";return}
   const uses=readUses();const noG=uses.filter(u=>u.unit==="g"&&!u.b).map(u=>{const y=items.find(x=>x.id===u.yarn);return y?yName(y):""});
   const psu=readPSups();
@@ -881,6 +883,7 @@ PF.addEventListener("submit",async e=>{e.preventDefault();if(!pcol){$("#pMsg").t
   if(!p.name){$("#pMsg").textContent="작품 이름을 적어 주세요";return}
   $("#pSave").disabled=true;const id=pedit?pedit.id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   try{await pcol.doc(id).set(p)}catch(err){$("#pSave").disabled=false;$("#pMsg").textContent="저장하지 못했어요. 다시 시도해 주세요";return}
+  if(pFromTimer&&!pedit&&tm.state==="idle"){tm={...tm,project:id};saveTm();$("#tProj").innerHTML=projOpts(id);if(typeof drawRows==="function")drawRows()}pFromTimer=false;
   const warn=[...await applyStock(pedit?pedit.uses:[],uses),...await applySupStock(pedit?pedit.sups:[],psu)];$("#pSave").disabled=false;$("#pdlg").close();
   toast(noG.length?"한 볼 무게가 없어서 g을 볼로 바꾸지 못했어요: "+noG.join(", "):warn.length?"남은 양보다 많이 써서 0으로 맞췄어요: "+warn.join(", "):(pedit?"작품을 고치고 보유량을 맞췄어요":"작품을 저장하고 보유량에서 뺐어요"))});
 $("#pDel").onclick=async()=>{const b=$("#pDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="지우면 쓴 실과 부자재가 돌아가요. 지울까요?";setTimeout(()=>{b.dataset.sure="";b.textContent="삭제"},4000);return}
@@ -1028,6 +1031,7 @@ function renderTime(){if(view!=="time")return;
     (canWrite?`<div class="addt"><span class="hint">깜빡하고 안 쟀다면</span><input type="number" id="addMin" min="1" step="1" inputmode="numeric" placeholder="분" aria-label="뜬 시간 (분)"><select id="addProj" aria-label="작품">${projOpts(tm.project)}</select><button type="button" class="btn ghost" id="addT">+ 직접 추가</button></div>`:"")}
 async function addSes(o){if(!secol){toast("저장소에 연결되지 않았어요");return false}
   try{await secol.doc("t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({...o,createdAt:Date.now()});return true}catch(e){toast("기록을 저장하지 못했어요");return false}}
+$("#tNewProj").onclick=()=>{if(!canWrite)return;openProj();pFromTimer=true};
 $("#tProj").addEventListener("change",e=>{tm={...tm,project:e.target.value};saveTm();drawRows()});
 $("#tStart").onclick=()=>{const n=Date.now();if(tm.state==="idle")tm={state:"run",start:n,from:n,acc:0,project:$("#tProj").value};else if(tm.state==="pause")tm={...tm,state:"run",from:n};saveTm();drawTimer()};
 $("#tPause").onclick=()=>{if(tm.state!=="run")return;tm={...tm,state:"pause",acc:tEl()};saveTm();drawTimer()};
