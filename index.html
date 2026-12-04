@@ -98,6 +98,11 @@ html:root .skins button#drvBtn{font-size:15px;line-height:1}
 html[data-skin=green]{--bg:#f2f7ec;--panel:#e4efd8;--card:#fcfef9;--ink:#24331f;--soft:#5d7154;--line:#d3e3c3;
 --acc:#8cbf73;--accInk:#142710;--band:#d5e8c2;--bandInk:#24331f;--danger:#b5452f;
 --topSoft:#53704a;--statLine:#bfd8a8;--stat:#e9f3de;--num:#477a32;--tab:rgba(255,255,255,.5);--hf:Jua,"Noto Sans KR",sans-serif}
+.pmeta.pat{align-items:center}.patlink{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}.patlink:hover{border-color:var(--ink)}
+.yseg{padding:16px max(5vw,16px) 0}html[data-skin=simple] .yseg{padding-left:max(2vw,16px);padding-right:max(2vw,16px)}.yseg .chips{padding:0}
+body:not([data-v=yarn]) .vw,body:not([data-ym=wish]) .vw,body[data-ym=wish] .ysum,body[data-ym=wish] .tools.vy,body[data-ym=wish] .vyo{display:none!important}
+.wcard{cursor:pointer}.wcard .pic{background:var(--panel)}.wcard .wdot{width:100%;height:100%}.wbuy{margin-left:auto;border:0;background:var(--accent,#e98aa6);color:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+html[data-skin=simple] .wbuy{border-radius:6px;background:#2f6fd6}html[data-skin=green] .wbuy{background:#5f9a3a}.wlink{color:var(--ink);font-size:12px}
 .tphead{display:flex;align-items:center;justify-content:space-between;gap:8px}.tpnew{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.tpnew:hover{border-color:var(--ink)}html[data-skin=simple] .tpnew{border-radius:6px;border-width:1px}
 .skins{position:absolute;top:0;right:0;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--topSoft)}
 .skins button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer;padding:0}
@@ -323,6 +328,7 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
 </div></header>
 <div class="erpbar" id="erpbar"><div><b id="erpT">대시보드</b><small id="erpS">홈</small></div><span id="erpD"></span></div>
 
+<div class="yseg vy"><div class="wrap"><div class="chips" id="yseg"><button type="button" class="chip" data-ym="own" aria-pressed="true">갖고 있는 실</button><button type="button" class="chip" data-ym="wish" aria-pressed="false">위시리스트 <span id="wCnt"></span></button></div></div></div>
 <section class="ysum vy"><div class="wrap">
   <div class="stats">
     <div class="stat"><b id="sKinds">0</b><span>실 종류</span></div>
@@ -364,7 +370,9 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
 <main><div class="wrap">
   <div id="msg" class="note hidden"></div>
   <div class="vhome home" id="home"></div>
-  <div class="vy"><div id="grid" class="grid"></div>
+  <div class="vw"><div id="wsum" class="hint" style="margin-bottom:10px"></div><div id="wgrid" class="grid"></div>
+  <div id="wempty" class="empty hidden"><h2>위시리스트가 비어 있어요</h2><p>오른쪽 아래 <b>+ 위시 추가</b>로 사고 싶은 실을 적어 두세요. 실을 사면 <b>구매함</b>을 눌러 실 목록으로 옮길 수 있어요.</p></div></div>
+  <div class="vy vyo"><div id="grid" class="grid"></div>
   <div id="empty" class="empty hidden"></div></div>
   <div class="vh"><div id="hsum" class="hint" style="margin-bottom:10px"></div><div id="hgrid" class="grid"></div>
   <div id="hempty" class="empty hidden"><h2>아직 등록한 코바늘이 없어요</h2><p>오른쪽 아래 <b>+ 코바늘 추가</b>를 눌러 가진 코바늘을 넣어 보세요.</p></div></div>
@@ -461,9 +469,15 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
   <label class="f">상태<select name="status"><option>진행 중</option><option>완성</option><option>쉬는 중</option></select></label>
   <label class="f">시작한 날<input name="start" type="date"></label>
   <label class="f">완성한 날<input name="end" type="date"></label>
-  <label class="f">도안·참고<input name="pattern" placeholder="예: 유튜브 ○○ 도안"></label>
   <label class="f">용도<input name="purpose" list="purposes" placeholder="예: 선물, 내가 쓸 것"></label>
   <label class="f">받는 사람<input name="giftTo" placeholder="예: 엄마, 친구 ○○"></label>
+  <label class="f">도안 이름·참고<input name="pattern" placeholder="예: 유튜브 ○○ 도안"></label>
+  <label class="f">도안 링크<input name="patternUrl" inputmode="url" autocomplete="off" placeholder="https://… (유튜브, 블로그 등)"></label>
+  <div class="f full">도안 사진
+    <div id="patphotos" class="pphotos"></div>
+    <div class="row"><div id="patpaste" class="paste" contenteditable="true" role="textbox" aria-label="도안 사진 붙여넣기 칸" data-ph="도안 캡처를 여기에 붙여넣기 (Ctrl+V / ⌘V)"></div>
+    <input type="file" id="patfile" accept="image/*" multiple aria-label="도안 사진 고르기"></div>
+  </div>
   <div class="f full">쓴 실
     <div id="uses"></div>
     <div class="row"><button type="button" class="btn ghost" id="addUse">+ 쓴 실 추가</button><span class="hint">쓴 양은 볼 또는 g으로 적을 수 있어요. 저장하면 그만큼 실 보유량에서 빠지고, 고치거나 지우면 다시 맞춰져요.</span></div>
@@ -523,6 +537,27 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
 </dialog>
 <datalist id="hmats"><option value="알루미늄"><option value="그립형 (손잡이)"><option value="대나무"><option value="스틸 (레이스용)"><option value="플라스틱"><option value="나무"></datalist>
 <datalist id="hbrands"></datalist>
+<dialog id="wdlg">
+<form class="ed" id="wform" method="dialog">
+  <h2 id="wTitle">위시 추가</h2>
+  <label class="f">브랜드<input name="brand" list="brands" placeholder="예: 얀월드"></label>
+  <label class="f">제품명<input name="product" list="products" placeholder="예: 착하면" autocomplete="off"></label>
+  <label class="f">색 이름<input name="colorName" placeholder="예: 라이트머스타드"></label>
+  <label class="f">색 번호<input name="colorNo" placeholder="예: 05"></label>
+  <label class="f">카드에 보일 색<input type="color" name="hex" value="#d9a521"></label>
+  <label class="f">사고 싶은 개수<input name="qty" type="number" min="0" step="0.5" inputmode="decimal" value="1"></label>
+  <label class="f">한 볼 가격 (원)<input name="price" type="number" min="0" step="10" inputmode="numeric" placeholder="예: 3500"></label>
+  <label class="f">판매처<input name="shop" placeholder="예: 바늘이야기"></label>
+  <label class="f full">상품 링크<input name="url" inputmode="url" autocomplete="off" placeholder="https://…"></label>
+  <label class="f full">메모<textarea name="notes" rows="2" placeholder="예: 겨울 목도리용, 세일하면 사기"></textarea></label>
+  <span id="wMsg" class="hint full" style="grid-column:1/-1"></span>
+  <div class="acts">
+    <button type="button" class="btn del" id="wDel">삭제</button>
+    <button type="button" class="btn ghost" id="wCancel" style="margin-left:auto">취소</button>
+    <button type="submit" class="btn" id="wSave">저장</button>
+  </div>
+</form>
+</dialog>
 <dialog id="sdlg">
 <form class="ed" id="sform" method="dialog">
   <h2 id="sTitle">부자재 추가</h2>
@@ -691,7 +726,7 @@ function fillShared(src){SHARED.forEach(k=>{if(src[k]!==undefined&&src[k]!==""&&
 F.product.addEventListener("input",checkCopy);
 $("#copyBtn").onclick=()=>{if(!copySrc)return;fillShared(copySrc);$("#copyRow").classList.add("hidden");$("#upMsg").textContent="‘"+copySrc.product+"’의 공통 정보를 불러왔어요"};
 $("#sibBtn").onclick=()=>{const src=editing;if(!src)return;$("#dlg").close();openForm();F.product.value=src.product||"";const lb=buysOf(src).slice(-1)[0];setBuys([{date:(lb&&lb.date)||today(),qty:1,lot:"",note:""}]);origBuy=1;fillShared(src);checkCopy();F.colorName.focus()};
-$("#addBtn").onclick=()=>view==="proj"?openProj():view==="hook"?openHook():view==="sup"?openSup():openForm();
+$("#addBtn").onclick=()=>view==="yarn"&&ym==="wish"?openWish():view==="proj"?openProj():view==="hook"?openHook():view==="sup"?openSup():openForm();
 $("#cancelBtn").onclick=()=>{closeCrop();$("#dlg").close()};
 $("#rmPhoto").onclick=()=>{photo=null;setPv()};
 F.hex.addEventListener("input",setPv);
@@ -735,7 +770,9 @@ F.addEventListener("submit",async e=>{e.preventDefault();
   y.buys=readBuys();const dates=y.buys.map(b=>b.date).filter(Boolean).sort();y.bought=dates.length?dates[dates.length-1]:"";
   const delta=y.buys.reduce((a,b)=>a+b.qty,0)-origBuy;if(delta&&F.balls.value===origBalls)y.balls=Math.max(0,num(origBalls)+delta);
   if(!y.brand&&!y.product&&!y.colorName){$("#upMsg").textContent="브랜드, 제품명, 색 이름 중 하나는 적어 주세요";return}
-  $("#saveBtn").disabled=true;const ok=await save(y);$("#saveBtn").disabled=false;if(ok){$("#dlg").close();toast(editing?"고쳤어요":"추가했어요")}});
+  $("#saveBtn").disabled=true;const ok=await save(y);$("#saveBtn").disabled=false;
+  if(ok&&fromWish){const wid=fromWish;fromWish=null;try{await wcol.doc(wid).delete()}catch(e){}$("#dlg").close();toast("실 목록에 넣고 위시리스트에서 뺐어요");return}
+  if(ok){$("#dlg").close();toast(editing?"고쳤어요":"추가했어요")}});
 
 // grid events
 let busy={};
@@ -754,6 +791,42 @@ $("#zoom").addEventListener("close",()=>{zList=[];$("#zPrev").classList.add("hid
 $("#zoomX").onclick=()=>$("#zoom").close();$("#zoom").addEventListener("click",e=>{if(e.target.id!=="zoomImg"&&!e.target.closest(".zn"))$("#zoom").close()});
 $("#chips").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;filt.fam=c.dataset.fam;render()});
 ["#q","#fFiber","#fWeight","#sort"].forEach(s=>$(s).addEventListener("input",render));
+// wish list
+let wishes=[],wcol=null,wedit=null,ym="own",fromWish=null;const WF=$("#wform");
+$("#dlg").addEventListener("close",()=>{setTimeout(()=>{fromWish=null},0)});
+function setYm(m){ym=m;document.body.dataset.ym=m;$("#yseg").querySelectorAll("[data-ym]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ym===m));if(view==="yarn")$("#addBtn").textContent=m==="wish"?"+ 위시 추가":"+ 실 추가";renderWish()}
+$("#yseg").addEventListener("click",e=>{const b=e.target.closest("[data-ym]");if(b)setYm(b.dataset.ym)});
+const wName=w=>[w.brand,w.product].filter(Boolean).join(" · ");
+function renderWish(){$("#wCnt").textContent=wishes.length||"";if(view!=="yarn"||ym!=="wish")return;
+  $("#wempty").classList.toggle("hidden",wishes.length>0);
+  const tot=wishes.reduce((a,w)=>a+(hasP(w.price)?num(w.price)*num(w.qty||1):0),0);
+  $("#wsum").textContent=wishes.length?`사고 싶은 실 ${wishes.length}종${tot?` · 예상 ${won(tot)}`:""}`:"";
+  $("#wgrid").innerHTML=wishes.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(w=>{const u=/^https?:\/\//i.test(w.url||"")?w.url:"";
+    return`<article class="card wcard" data-wid="${esc(w.id)}" tabindex="0"><div class="pic"><div class="wdot" style="background:${hexOk(w.hex)}"></div></div>
+    <div class="label"><div class="brand">${esc(wName(w)||"브랜드·제품 미입력")}</div><div class="name">${esc([w.colorName,w.colorNo&&"("+w.colorNo+")"].filter(Boolean).join(" ")||"색 미입력")}</div>
+    <div class="tags">${[hasP(w.price)&&won(num(w.price))+"/볼",w.shop].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${u?`<a class="tag wlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">상품 링크 ↗</a>`:""}</div>
+    <div class="qty"><div><b>${esc(fmt(num(w.qty||1)))}볼</b> 사고 싶어요</div>${canWrite?`<button type="button" class="wbuy" data-buy="1">구매함</button>`:""}</div></div></article>`}).join("")}
+function openWish(w){wedit=w||null;WF.reset();$("#wMsg").textContent="";$("#wTitle").textContent=w?"위시 고치기":"위시 추가";$("#wDel").classList.toggle("hidden",!w);
+  const v=w||{qty:1,hex:"#d9a521"};["brand","product","colorName","colorNo","qty","price","shop","url","notes"].forEach(k=>WF[k].value=v[k]??"");WF.hex.value=hexOk(v.hex);$("#wdlg").showModal()}
+$("#wCancel").onclick=()=>$("#wdlg").close();
+WF.addEventListener("submit",async e=>{e.preventDefault();if(!wcol){$("#wMsg").textContent="저장소에 연결되지 않았어요";return}
+  const w={brand:WF.brand.value.trim(),product:WF.product.value.trim(),colorName:WF.colorName.value.trim(),colorNo:WF.colorNo.value.trim(),hex:hexOk(WF.hex.value),qty:num(WF.qty.value)||1,price:WF.price.value===""?"":num(WF.price.value),shop:WF.shop.value.trim(),url:fixUrl(WF.url.value),notes:WF.notes.value.trim(),updatedAt:Date.now(),createdAt:wedit?wedit.createdAt||Date.now():Date.now()};
+  if(!w.brand&&!w.product&&!w.colorName){$("#wMsg").textContent="브랜드, 제품명, 색 이름 중 하나는 적어 주세요";return}
+  const id=wedit?wedit.id:"w"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await wcol.doc(id).set(w)}catch(err){$("#wMsg").textContent="저장하지 못했어요. 다시 시도해 주세요";return}$("#wdlg").close();toast(wedit?"고쳤어요":"위시리스트에 넣었어요")});
+$("#wDel").onclick=async()=>{const w=wedit;$("#wdlg").close();if(!w)return;try{await wcol.doc(w.id).delete();toast("위시리스트에서 지웠어요")}catch(e){toast("지우지 못했어요")}};
+function buyWish(w){const qty=num(w.qty||1),pn=norm(w.product),cn=norm(w.colorNo),cl=norm(w.colorName);
+  const same=pn&&items.find(y=>norm(y.product)===pn&&((cn&&norm(y.colorNo)===cn)||(!cn&&cl&&norm(y.colorName)===cl)));
+  const note=[w.shop,hasP(w.price)&&won(num(w.price))+"/볼"].filter(Boolean).join(" ");
+  if(same){openForm(same);fromWish=w.id;$("#buys").append(buyRow({date:today(),qty,lot:"",note}));$("#upMsg").textContent="이미 있는 실이라 구매 기록을 더했어요. 저장하면 개수에 더해져요.";return}
+  openForm();fromWish=w.id;F.brand.value=w.brand||"";F.product.value=w.product||"";F.colorName.value=w.colorName||"";F.colorNo.value=w.colorNo||"";
+  F.hex.value=hexOk(w.hex);F.family.value=guessFam(F.hex.value);if(hasP(w.price))F.price.value=num(w.price);F.notes.value=w.notes||"";
+  F.balls.value=qty;origBalls=String(qty);setBuys([{date:today(),qty,lot:"",note}]);origBuy=qty;
+  const src=pn&&items.find(x=>norm(x.product)===pn&&SHARED.some(k=>x[k]));if(src){fillShared(src);if(hasP(w.price))F.price.value=num(w.price)}
+  checkCopy();$("#upMsg").textContent="구매일과 개수를 확인하고 저장하면 실 목록에 들어가요."}
+$("#wgrid").addEventListener("click",e=>{const c=e.target.closest("[data-wid]");if(!c||e.target.closest("a"))return;const w=wishes.find(x=>x.id===c.dataset.wid);if(!w||!canWrite)return;
+  if(e.target.closest("[data-buy]")){buyWish(w);return}openWish(w)});
+$("#wgrid").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("wcard"))e.target.click()});
 // projects
 let projs=[],pcol=null,view="home",pedit=null,pst="";
 $("#pchips").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;pst=c.dataset.st;renderProj()});
@@ -793,7 +866,7 @@ $("#home").addEventListener("click",e=>{const a=e.target.closest("[data-pid]"),b
   if(a){const p=projs.find(x=>x.id===a.dataset.pid);if(p&&canWrite)openProj(p)}else if(b){const y=items.find(x=>x.id===b.dataset.yid);if(y&&canWrite)openForm(y)}});
 const ERP={home:["나의 뜨개방","My yarn List / 홈"],yarn:["실 재고 관리","My yarn List / 실 목록"],proj:["작품 관리","My yarn List / 작품"],hook:["코바늘 관리","My yarn List / 코바늘"],sup:["부자재 관리","My yarn List / 부자재"],time:["작업기록","My yarn List / 작업기록"]};
 function erpBar(){const e=ERP[view]||ERP.home;$("#erpT").textContent=e[0];$("#erpS").textContent=e[1];const d=new Date();$("#erpD").textContent=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")} (${"일월화수목금토"[d.getDay()]})`}
-function setView(v){view=v;erpBar();document.body.dataset.v=v;$("#tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("#addBtn").textContent=v==="proj"?"+ 작품 추가":v==="hook"?"+ 코바늘 추가":v==="sup"?"+ 부자재 추가":"+ 실 추가";renderProj();renderHooks();renderSup();renderTime();renderHome()}
+function setView(v){view=v;erpBar();document.body.dataset.v=v;$("#tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("#addBtn").textContent=v==="proj"?"+ 작품 추가":v==="hook"?"+ 코바늘 추가":v==="sup"?"+ 부자재 추가":v==="yarn"&&ym==="wish"?"+ 위시 추가":"+ 실 추가";renderWish();renderProj();renderHooks();renderSup();renderTime();renderHome()}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)});
 function useB(u){const y=items.find(x=>x.id===u.yarn);return u.unit==="g"?(y&&num(y.gpb)?num(u.amt)/num(y.gpb):0):num(u.amt)}
 function renderProj(){const g=$("#pgrid"),on=view==="proj";g.classList.toggle("hidden",!on);$("#pempty").classList.toggle("hidden",!on||projs.length>0);if(!on)return;
@@ -815,12 +888,14 @@ function renderProj(){const g=$("#pgrid"),on=view==="proj";g.classList.toggle("h
     return`<article class="pcard${on("pc_photo")?"":" pmini"}" data-id="${esc(p.id)}" tabindex="0">${!on("pc_photo")?`<div class="cbar" style="background:${cls==="done"?"#7cc08a":cls==="prog"?"#f0c25a":"var(--line)"}"></div>`:ph.length?`<div class="pcover" data-pz="0" role="button" aria-label="사진 크게 보기"><img src="${esc(ph[0])}" alt="" loading="lazy">${ph.length>1?`<span>${ph.length}장</span>`:""}</div>`:`<div class="pcover none">사진 없음</div>`}<div class="pbody"><h3>${esc(p.name||"이름 없는 작품")}</h3>
     <div class="pmeta"><span class="st ${cls}">${esc(p.status||"진행 중")}</span>${!on("pc_dates")?"":p.start?`<span>${esc(ymd(p.start))} 시작</span>`:""}${on("pc_dates")&&p.end?`<span>${esc(ymd(p.end))} 완성</span>`:""}${on("pc_sum")&&us.length?`<span>실 ${us.length}종 · ${esc(fmt(r2(tb)))}볼${tg?` · ${esc(fmt(Math.round(tg)))}g`:""}</span>`:""}${on("pc_time")&&(()=>{const t=sess.filter(x=>x.project===p.id).reduce((a,x)=>a+num(x.sec),0);return t?`<span>뜬 시간 ${esc(dur(t))}</span>`:""})()||""}${on("pc_cost")&&(()=>{const c=projCost(us,p.sups);return c.t?`<span>재료비 ${esc(won(c.t))}${c.miss.length?"+":""}</span>`:""})()||""}</div>
     ${on("pc_purpose")&&(p.purpose||p.giftTo)?`<div class="pmeta"><span class="st">${esc([p.purpose,p.giftTo&&"→ "+p.giftTo].filter(Boolean).join(" "))}</span></div>`:""}
-    ${on("pc_uses")?`<div class="ulis">${rows}${srows}</div>`:""}${on("pc_pattern")&&p.pattern?`<div class="pmeta">${esc(p.pattern)}</div>`:""}</div></article>`}).join("")}
-$("#pgrid").addEventListener("click",e=>{const c=e.target.closest(".pcard");if(!c)return;
+    ${on("pc_uses")?`<div class="ulis">${rows}${srows}</div>`:""}${on("pc_pattern")&&(p.pattern||p.patternUrl||(p.patPhotos||[]).length)?`<div class="pmeta pat">${p.pattern?`<span>${esc(p.pattern)}</span>`:""}${/^https?:\/\//i.test(p.patternUrl||"")?`<a href="${esc(p.patternUrl)}" target="_blank" rel="noopener noreferrer" class="patlink">도안 링크 ↗</a>`:""}${(p.patPhotos||[]).length?`<button type="button" class="patlink" data-patz="1">도안 사진 ${p.patPhotos.length}장</button>`:""}</div>`:""}</div></article>`}).join("")}
+$("#pgrid").addEventListener("click",e=>{const c=e.target.closest(".pcard");if(!c)return;if(e.target.closest("a"))return;
+  if(e.target.closest("[data-patz]")){const p=projs.find(x=>x.id===c.dataset.id);if(p){zList=(p.patPhotos||[]).map(photoUrl).filter(Boolean);zCap=(p.name||"")+" 도안";zShow(0);$("#zoom").showModal()}return}
   const z=e.target.closest("[data-pz]");if(z){const p=projs.find(x=>x.id===c.dataset.id);if(p){zList=(p.photos||[]).map(photoUrl).filter(Boolean);zCap=p.name||"";zShow(0);$("#zoom").showModal()}return}
   if(!canWrite)return;const p=projs.find(x=>x.id===c.dataset.id);if(p)openProj(p)});
 $("#pgrid").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("pcard"))e.target.click()});
 const PF=$("#pform");
+const fixUrl=u=>{u=(u||"").trim();if(!u)return"";if(!/^https?:\/\//i.test(u))u="https://"+u;return u};
 function yarnOpts(sel){const by={};items.slice().sort((a,b)=>(a.product||"").localeCompare(b.product||"","ko")||(a.colorNo||"").localeCompare(b.colorNo||"")).forEach(y=>{(by[y.product||y.brand||"기타"]=by[y.product||y.brand||"기타"]||[]).push(y)});
   return`<option value="">실 고르기</option>`+Object.entries(by).map(([k,ys])=>`<optgroup label="${esc(k)}">${ys.map(y=>`<option value="${esc(y.id)}" ${y.id===sel?"selected":""}>${esc([y.colorNo,y.colorName].filter(Boolean).join(" "))} (남은 ${esc(fmt(num(y.balls)))}볼)</option>`).join("")}</optgroup>`).join("")}
 function useRow(u){const d=document.createElement("div");d.className="use";
@@ -855,17 +930,23 @@ async function applySupStock(oldU,newU){const sm=us=>{const m={};(us||[]).forEac
   return warn}
 $("#addUse").onclick=()=>{$("#uses").append(useRow({}));$("#uses").lastElementChild.querySelector(".uy").focus()};
 function openProj(p){pedit=p||null;PF.reset();$("#pMsg").textContent="";$("#pTitle").textContent=p?"작품 고치기":"작품 추가";$("#pDel").classList.toggle("hidden",!p);
-  const v=p||{status:"진행 중",start:today()};["name","status","start","end","pattern","purpose","giftTo","notes"].forEach(k=>PF[k].value=v[k]||"");
-  $("#uses").replaceChildren(...((p&&p.uses&&p.uses.length)?p.uses:[{}]).map(useRow));$("#psups").replaceChildren(...((p&&p.sups)||[]).map(psRow));drawPCost();pPhotos=(p&&p.photos||[]).slice();drawPP();$("#pdlg").showModal()}
-let pPhotos=[],pUp=0;
-function drawPP(){$("#pphotos").innerHTML=pPhotos.map((id,i)=>`<div><img src="${esc(photoUrl(id))}" alt=""><button type="button" data-i="${i}" aria-label="사진 빼기">×</button></div>`).join("")+(pUp?`<div class="up">올리는 중…</div>`:"");$("#pSave").disabled=pUp>0}
+  const v=p||{status:"진행 중",start:today()};["name","status","start","end","pattern","patternUrl","purpose","giftTo","notes"].forEach(k=>PF[k].value=v[k]||"");
+  $("#uses").replaceChildren(...((p&&p.uses&&p.uses.length)?p.uses:[{}]).map(useRow));$("#psups").replaceChildren(...((p&&p.sups)||[]).map(psRow));drawPCost();pPhotos=(p&&p.photos||[]).slice();patPhotos=(p&&p.patPhotos||[]).slice();drawPP();$("#pdlg").showModal()}
+let pPhotos=[],patPhotos=[],pUp=0,patUp=0;
+const ppHtml=(arr,up)=>arr.map((id,i)=>`<div><img src="${esc(photoUrl(id))}" alt=""><button type="button" data-i="${i}" aria-label="사진 빼기">×</button></div>`).join("")+(up?`<div class="up">올리는 중…</div>`:"");
+function drawPP(){$("#pphotos").innerHTML=ppHtml(pPhotos,pUp);$("#patphotos").innerHTML=ppHtml(patPhotos,patUp);$("#pSave").disabled=pUp+patUp>0}
+$("#patphotos").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){patPhotos.splice(+b.dataset.i,1);drawPP()}});
+async function addPatPhotos(files){files=[...files].filter(f=>f&&/^image\//.test(f.type));if(!files.length)return;if(!assets){$("#pMsg").textContent="지금은 사진을 저장할 수 없어요";return}
+  for(const f of files){patUp++;drawPP();try{const r=await assets.upload(await shrinkImg(f));patPhotos.push(r.id)}catch(e){$("#pMsg").textContent="사진을 올리지 못했어요"}patUp--;drawPP()}}
+$("#patfile").addEventListener("change",e=>{addPatPhotos(e.target.files);e.target.value=""});
+{const pz=$("#patpaste");pz.addEventListener("input",()=>{pz.textContent=""});pz.addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey)&&e.key.length===1)e.preventDefault()})}
 $("#pphotos").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){pPhotos.splice(+b.dataset.i,1);drawPP()}});
 function shrinkImg(f){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.85)};img.onerror=rej;img.src=URL.createObjectURL(f)})}
 async function addPPhotos(files){files=[...files].filter(f=>f&&/^image\//.test(f.type));if(!files.length)return;if(!assets){$("#pMsg").textContent="지금은 사진을 저장할 수 없어요";return}
   for(const f of files){pUp++;drawPP();try{const r=await assets.upload(await shrinkImg(f));pPhotos.push(r.id)}catch(e){$("#pMsg").textContent="사진을 올리지 못했어요"}pUp--;drawPP()}}
 $("#pfile").addEventListener("change",e=>{addPPhotos(e.target.files);e.target.value=""});
 $("#pdlg").addEventListener("paste",e=>{const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==="file"&&i.type.startsWith("image/")).map(i=>i.getAsFile());const pz=$("#ppaste");
-  if(fs.length){e.preventDefault();addPPhotos(fs)}else if(e.target===pz){e.preventDefault();$("#pMsg").textContent="복사된 사진이 없어요"}pz.textContent=""});
+  const toPat=e.target.id==="patpaste";if(fs.length){e.preventDefault();toPat?addPatPhotos(fs):addPPhotos(fs)}else if(e.target===pz||toPat){e.preventDefault();$("#pMsg").textContent="복사된 사진이 없어요"}pz.textContent="";$("#patpaste").textContent=""});
 {const pz=$("#ppaste");pz.addEventListener("input",()=>{pz.textContent=""});pz.addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey)&&e.key.length===1)e.preventDefault()});
 ["dragover","dragenter"].forEach(t=>pz.addEventListener(t,e=>{e.preventDefault();pz.classList.add("on")}));pz.addEventListener("dragleave",()=>pz.classList.remove("on"));
 pz.addEventListener("drop",e=>{e.preventDefault();pz.classList.remove("on");addPPhotos(e.dataTransfer.files)})}
@@ -879,7 +960,7 @@ let pFromTimer=false;$("#pdlg").addEventListener("close",()=>{setTimeout(()=>{pF
 PF.addEventListener("submit",async e=>{e.preventDefault();if(!pcol){$("#pMsg").textContent="저장소에 연결되지 않았어요";return}
   const uses=readUses();const noG=uses.filter(u=>u.unit==="g"&&!u.b).map(u=>{const y=items.find(x=>x.id===u.yarn);return y?yName(y):""});
   const psu=readPSups();
-  const p={sups:psu,name:PF.name.value.trim(),status:PF.status.value,start:PF.start.value,end:PF.end.value,pattern:PF.pattern.value.trim(),purpose:PF.purpose.value.trim(),giftTo:PF.giftTo.value.trim(),notes:PF.notes.value.trim(),uses,photos:pPhotos.slice(),updatedAt:Date.now(),createdAt:pedit?pedit.createdAt||Date.now():Date.now()};
+  const p={sups:psu,name:PF.name.value.trim(),status:PF.status.value,start:PF.start.value,end:PF.end.value,pattern:PF.pattern.value.trim(),patternUrl:fixUrl(PF.patternUrl.value),patPhotos:patPhotos.slice(),purpose:PF.purpose.value.trim(),giftTo:PF.giftTo.value.trim(),notes:PF.notes.value.trim(),uses,photos:pPhotos.slice(),updatedAt:Date.now(),createdAt:pedit?pedit.createdAt||Date.now():Date.now()};
   if(!p.name){$("#pMsg").textContent="작품 이름을 적어 주세요";return}
   $("#pSave").disabled=true;const id=pedit?pedit.id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   try{await pcol.doc(id).set(p)}catch(err){$("#pSave").disabled=false;$("#pMsg").textContent="저장하지 못했어요. 다시 시도해 주세요";return}
@@ -890,7 +971,7 @@ $("#pDel").onclick=async()=>{const b=$("#pDel");if(b.dataset.sure!=="1"){b.datas
   b.dataset.sure="";b.textContent="삭제";const p=pedit;$("#pdlg").close();if(!p)return;try{await pcol.doc(p.id).delete()}catch(e){toast("삭제하지 못했어요");return}
   await applyStock(p.uses,[]);await applySupStock(p.sups,[]);toast("작품을 지우고 쓴 실과 부자재를 보유량으로 돌려놨어요")};
 // card settings
-const PCS=[["pc_photo","작품 사진 (끄면 작은 카드)"],["pc_dates","시작일·완성일"],["pc_sum","쓴 실 합계"],["pc_time","뜬 시간"],["pc_cost","재료비"],["pc_purpose","용도·받는 사람"],["pc_uses","쓴 실·부자재 목록"],["pc_pattern","도안·참고"]];
+const PCS=[["pc_photo","작품 사진 (끄면 작은 카드)"],["pc_dates","시작일·완성일"],["pc_sum","쓴 실 합계"],["pc_time","뜬 시간"],["pc_cost","재료비"],["pc_purpose","용도·받는 사람"],["pc_uses","쓴 실·부자재 목록"],["pc_pattern","도안 (이름·링크·사진)"]];
 PCS.forEach(([k])=>{if(cs[k]===undefined)cs[k]=true});
 let csMode="y";
 function drawCs(){$("#csList").innerHTML=(csMode==="p"?PCS:CS).map(([k,l])=>`<label><input type="checkbox" data-k="${k}" ${cs[k]?"checked":""}>${l}</label>`).join("")}
@@ -1054,9 +1135,9 @@ async function exportData(){const msg=$("#bkMsg");msg.textContent="모으는 중
   let data;
   if(window.yarnStore)data=await yarnStore.snapshot();
   else{const d={};const put=(c,arr)=>arr.forEach(x=>{const{id,...rest}=x;d[c+"/"+id]=rest});
-    put("yarns",items);put("projects",projs);put("hooks",hooks);put("supplies",sups);put("sessions",sess);
+    put("yarns",items);put("projects",projs);put("hooks",hooks);put("supplies",sups);put("sessions",sess);put("wish",wishes);
     d["settings/card"]=cs;d["settings/skin"]={skin:document.documentElement.dataset.skin||"pink"};d["settings/timer"]=tm;d["settings/rows"]=rows;
-    const ids=new Set();items.forEach(y=>y.photo&&ids.add(y.photo));hooks.forEach(h=>h.photo&&ids.add(h.photo));sups.forEach(x=>x.photo&&ids.add(x.photo));projs.forEach(p=>(p.photos||[]).forEach(i=>ids.add(i)));
+    const ids=new Set();items.forEach(y=>y.photo&&ids.add(y.photo));hooks.forEach(h=>h.photo&&ids.add(h.photo));sups.forEach(x=>x.photo&&ids.add(x.photo));projs.forEach(p=>[...(p.photos||[]),...(p.patPhotos||[])].forEach(i=>ids.add(i)));
     const b={};let n=0;for(const id of ids){const u=photoUrl(id);if(!u)continue;try{const r=await fetch(u);if(r.ok){const bl=await r.blob();b[id]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl)})}}catch(e){}msg.textContent=`사진 ${++n}/${ids.size}`}
     data={app:"myyarnlist",version:1,exportedAt:new Date().toISOString(),docs:d,blobs:b}}
   const fname=`myyarnlist-${today()}.json`;
@@ -1108,6 +1189,8 @@ render();renderHome();
   rdoc.onSnapshot(d=>{if(d.exists&&!rTimer){rows=d.data()||{};try{localStorage.setItem("yarnRows",JSON.stringify(rows))}catch(e){}if(view==="time")drawRows()}},()=>{});
   tdoc=db.doc("settings/timer");
   tdoc.onSnapshot(d=>{if(d.exists){const v=d.data();if(v&&v.state&&JSON.stringify(v)!==JSON.stringify(tm)){tm=v;try{localStorage.setItem("yarnTimer",JSON.stringify(tm))}catch(e){}renderTime()}}},()=>{});
+  wcol=db.collection("wish");
+  wcol.onSnapshot(snap=>{wishes=snap.docs.map(d=>({...d.data(),id:d.id}));renderWish()},err=>{});
   scol=db.collection("supplies");
   scol.onSnapshot(snap=>{sups=snap.docs.map(d=>({...d.data(),id:d.id}));renderSup();renderProj()},err=>{});
 })();
