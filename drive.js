@@ -23,9 +23,11 @@
     busy=true;dirty=false;markBtn("busy");status("동기화 중…");
     try{await getToken();await yarnStore.ready;
       const files=await list(),byName=new Map(files.map(f=>[f.name,f.id]));
-      let got=0;if(byName.has("data.json")){const remote=await(await api(`${API}/${byName.get("data.json")}?alt=media`)).json();got=await yarnStore.applyRemote(remote)}
+      const NEW="My-yarn-list-data.json",OLD="data.json";let got=0;
+      for(const n of [OLD,NEW])if(byName.has(n)){const remote=await(await api(`${API}/${byName.get(n)}?alt=media`)).json();got+=await yarnStore.applyRemote(remote)}
       const body=new Blob([JSON.stringify(yarnStore.syncState())],{type:"application/json"});
-      if(byName.has("data.json"))await overwrite(byName.get("data.json"),body);else await create("data.json",body);
+      if(byName.has(NEW))await overwrite(byName.get(NEW),body);else await create(NEW,body);
+      if(byName.has(OLD))await api(`${API}/${byName.get(OLD)}`,{method:"DELETE"});
       const local=new Set(yarnStore.blobIds());let up=0,down=0;
       for(const id of local)if(!byName.has("p-"+id)){const b=yarnStore.getBlob(id);if(b){await create("p-"+id,b);up++}}
       for(const[name,fid]of byName)if(name.startsWith("p-")&&!local.has(name.slice(2))){const b=await(await api(`${API}/${fid}?alt=media`)).blob();await yarnStore.putBlob(name.slice(2),b);down++}
