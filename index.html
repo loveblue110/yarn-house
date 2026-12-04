@@ -130,7 +130,7 @@ button{font:inherit;cursor:pointer}
 .btn{min-height:44px;border-radius:10px;border:0;padding:0 18px;font-weight:700;background:var(--acc);color:var(--accInk)}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn.del{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}
-main{padding:20px max(5vw,16px) 110px}
+main{padding:20px max(5vw,16px) 160px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
 .card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:row;align-items:stretch;cursor:pointer;transition:transform .15s,box-shadow .15s;text-align:left;padding:0;color:inherit}
 .card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(20,24,40,.12)}
@@ -292,7 +292,7 @@ html[data-skin=simple] .tbtns .btn{font-size:13px;padding:0 4px;min-height:46px}
 .step button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;line-height:1}
 .empty{text-align:center;padding:60px 16px;color:var(--soft)}
 .empty h2{color:var(--ink);font-size:28px;margin:0 0 8px}
-.fab{position:fixed;right:max(5vw,16px);bottom:24px;z-index:8;height:58px;border-radius:999px;padding:0 24px;box-shadow:0 8px 22px rgba(0,0,0,.25);font-size:17px}
+.fab{position:fixed;right:max(5vw,16px);bottom:calc(76px + env(safe-area-inset-bottom));z-index:8;height:58px;border-radius:999px;padding:0 24px;box-shadow:0 8px 22px rgba(0,0,0,.25);font-size:17px}
 .note{background:#fff4d6;color:#5a4300;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
 dialog{border:0;border-radius:20px;padding:0;width:min(640px,94vw);max-height:92vh;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(15,18,28,.55)}
