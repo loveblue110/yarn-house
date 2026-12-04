@@ -101,7 +101,7 @@ html[data-skin=green]{--bg:#f2f7ec;--panel:#e4efd8;--card:#fcfef9;--ink:#24331f;
 .pmeta.pat{align-items:center}.patlink{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}.patlink:hover{border-color:var(--ink)}
 .yseg{padding:16px max(5vw,16px) 0}html[data-skin=simple] .yseg{padding-left:max(2vw,16px);padding-right:max(2vw,16px)}.yseg .chips{padding:0}
 body:not([data-v=yarn]) .vw,body:not([data-ym=wish]) .vw,body[data-ym=wish] .ysum,body[data-ym=wish] .tools.vy,body[data-ym=wish] .vyo{display:none!important}
-.wcard{cursor:pointer}.wcard .pic{background:var(--panel)}.wcard .wdot{width:100%;height:100%}.wbuy{margin-left:auto;border:0;background:var(--accent,#e98aa6);color:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wcard{cursor:pointer}.wcard .label{position:relative}.wdel{position:absolute;top:8px;right:10px;border:1px solid var(--line);background:var(--card);color:var(--soft,#888);border-radius:999px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer}.wdel:hover{color:#c0392b;border-color:#c0392b}.wdel.sure{background:#c0392b;border-color:#c0392b;color:#fff}html[data-skin=simple] .wdel{border-radius:4px}.wcard .label .brand{padding-right:56px}.wcard .pic{background:var(--panel)}.wcard .wdot{width:100%;height:100%}.wbuy{margin-left:auto;border:0;background:var(--accent,#e98aa6);color:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 html[data-skin=simple] .wbuy{border-radius:6px;background:#2f6fd6}html[data-skin=green] .wbuy{background:#5f9a3a}.wlink{color:var(--ink);font-size:12px}
 .tphead{display:flex;align-items:center;justify-content:space-between;gap:8px}.tpnew{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.tpnew:hover{border-color:var(--ink)}html[data-skin=simple] .tpnew{border-radius:6px;border-width:1px}
 .skins{position:absolute;top:0;right:0;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--topSoft)}
@@ -803,7 +803,7 @@ function renderWish(){$("#wCnt").textContent=wishes.length||"";if(view!=="yarn"|
   $("#wsum").textContent=wishes.length?`사고 싶은 실 ${wishes.length}종${tot?` · 예상 ${won(tot)}`:""}`:"";
   $("#wgrid").innerHTML=wishes.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(w=>{const u=/^https?:\/\//i.test(w.url||"")?w.url:"";
     return`<article class="card wcard" data-wid="${esc(w.id)}" tabindex="0"><div class="pic"><div class="wdot" style="background:${hexOk(w.hex)}"></div></div>
-    <div class="label"><div class="brand">${esc(wName(w)||"브랜드·제품 미입력")}</div><div class="name">${esc([w.colorName,w.colorNo&&"("+w.colorNo+")"].filter(Boolean).join(" ")||"색 미입력")}</div>
+    <div class="label">${canWrite?`<button type="button" class="wdel" data-wdel="1" aria-label="위시 삭제">삭제</button>`:""}<div class="brand">${esc(wName(w)||"브랜드·제품 미입력")}</div><div class="name">${esc([w.colorName,w.colorNo&&"("+w.colorNo+")"].filter(Boolean).join(" ")||"색 미입력")}</div>
     <div class="tags">${[hasP(w.price)&&won(num(w.price))+"/볼",w.shop].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${u?`<a class="tag wlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">상품 링크 ↗</a>`:""}</div>
     <div class="qty"><div><b>${esc(fmt(num(w.qty||1)))}볼</b> 사고 싶어요</div>${canWrite?`<button type="button" class="wbuy" data-buy="1">구매함</button>`:""}</div></div></article>`}).join("")}
 function openWish(w){wedit=w||null;WF.reset();$("#wMsg").textContent="";$("#wTitle").textContent=w?"위시 고치기":"위시 추가";$("#wDel").classList.toggle("hidden",!w);
@@ -824,7 +824,9 @@ function buyWish(w){const qty=num(w.qty||1),pn=norm(w.product),cn=norm(w.colorNo
   F.balls.value=qty;origBalls=String(qty);setBuys([{date:today(),qty,lot:"",note}]);origBuy=qty;
   const src=pn&&items.find(x=>norm(x.product)===pn&&SHARED.some(k=>x[k]));if(src){fillShared(src);if(hasP(w.price))F.price.value=num(w.price)}
   checkCopy();$("#upMsg").textContent="구매일과 개수를 확인하고 저장하면 실 목록에 들어가요."}
-$("#wgrid").addEventListener("click",e=>{const c=e.target.closest("[data-wid]");if(!c||e.target.closest("a"))return;const w=wishes.find(x=>x.id===c.dataset.wid);if(!w||!canWrite)return;
+$("#wgrid").addEventListener("click",async e=>{const c=e.target.closest("[data-wid]");if(!c||e.target.closest("a"))return;const w=wishes.find(x=>x.id===c.dataset.wid);if(!w||!canWrite)return;
+  const d=e.target.closest("[data-wdel]");if(d){if(!d.classList.contains("sure")){d.classList.add("sure");d.textContent="정말 삭제?";setTimeout(()=>{if(d.isConnected){d.classList.remove("sure");d.textContent="삭제"}},3000);return}
+    try{await wcol.doc(w.id).delete();toast("위시리스트에서 지웠어요")}catch(err){toast("지우지 못했어요")}return}
   if(e.target.closest("[data-buy]")){buyWish(w);return}openWish(w)});
 $("#wgrid").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("wcard"))e.target.click()});
 // projects
