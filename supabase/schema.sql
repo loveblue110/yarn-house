@@ -83,34 +83,34 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- 로그인 없이 링크로 보기: 코드에 맞는 사람의 친구/전체 공개 글
-create or replace function room_posts(code text)
+create or replace function room_posts(p_code text)
 returns table(id uuid, owner uuid, owner_name text, image_path text, title text, caption text,
               visibility text, created_at timestamptz, like_count bigint, comment_count bigint)
 language sql stable security definer set search_path = public as $$
   select po.id, po.owner, pr.name, po.image_path, po.title, po.caption, po.visibility, po.created_at,
     (select count(*) from likes l where l.post_id=po.id), (select count(*) from comments c where c.post_id=po.id)
   from posts po join profiles pr on pr.id=po.owner
-  where pr.share_code = code and po.visibility in ('friends','public')
+  where pr.share_code = p_code and po.visibility in ('friends','public')
   order by po.created_at desc
 $$;
 
-create or replace function room_comments(code text, pid uuid)
+create or replace function room_comments(p_code text, pid uuid)
 returns table(id uuid, user_name text, body text, created_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select c.id, pr2.name, c.body, c.created_at
   from comments c join posts po on po.id=c.post_id join profiles pr on pr.id=po.owner join profiles pr2 on pr2.id=c.user_id
-  where pr.share_code = code and po.id = pid and po.visibility in ('friends','public')
+  where pr.share_code = p_code and po.id = pid and po.visibility in ('friends','public')
   order by c.created_at
 $$;
 
 -- 로그인한 사람이 링크로 들어오면 권한 기록
-create or replace function claim_room(code text) returns uuid
+create or replace function claim_room(p_code text) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare o uuid;
 begin
-  select id into o from profiles where share_code = code;
+  select id into o from profiles where share_code = p_code;
   if o is null or auth.uid() is null or o = auth.uid() then return o; end if;
-  insert into room_access(owner, viewer, code) values (o, auth.uid(), code)
+  insert into room_access(owner, viewer, code) values (o, auth.uid(), p_code)
     on conflict (owner, viewer) do update set code = excluded.code;
   return o;
 end $$;
