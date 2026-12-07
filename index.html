@@ -103,7 +103,8 @@ html[data-skin=green]{--bg:#f2f7ec;--panel:#e4efd8;--card:#fcfef9;--ink:#24331f;
 body:not([data-v=yarn]) .vw,body:not([data-ym=wish]) .vw,body[data-ym=wish] .ysum,body[data-ym=wish] .tools.vy,body[data-ym=wish] .vyo{display:none!important}
 .wcard{cursor:pointer}.wcard .label{position:relative}.wdel{position:absolute;top:8px;right:10px;border:1px solid var(--line);background:var(--card);color:var(--soft,#888);border-radius:999px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer}.wdel:hover{color:#c0392b;border-color:#c0392b}.wdel.sure{background:#c0392b;border-color:#c0392b;color:#fff}html[data-skin=simple] .wdel{border-radius:4px}.wcard .label .brand{padding-right:56px}.wcard .pic{background:var(--panel)}.wcard .wdot{width:100%;height:100%}.wbuy{margin-left:auto;border:0;background:var(--acc);color:var(--accInk);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 html[data-skin=simple] .wbuy{border-radius:6px;background:#2f6fd6}html[data-skin=green] .wbuy{background:#5f9a3a}.wlink{color:var(--ink);font-size:12px}
-.shprev{display:grid;place-items:center;background:var(--panel);border-radius:12px;padding:10px;min-height:200px}.shprev img{width:100%;height:auto;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12)}.shprev img:not([src]){display:none}.shopt{gap:14px;font-size:14px}.shopt label{display:flex;align-items:center;gap:6px}
+.shprev{display:grid;place-items:center;background:var(--panel);border-radius:12px;padding:10px;min-height:200px}.shprev img{width:100%;height:auto;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12)}.shprev img:not([src]){display:none}.shprev img{cursor:zoom-in}.shview{width:fit-content!important;padding:0;border:0;overflow:hidden;border-radius:16px;background:var(--card);max-width:96vw;max-height:96vh}.shview form{display:flex;flex-direction:column;width:min-content}.shview img{display:block;max-width:min(92vw,1100px);max-height:calc(92vh - 70px);width:auto;height:auto;margin:0 auto}.shvbar{display:flex;align-items:center;gap:8px;padding:10px 14px;flex-wrap:wrap}.shvbar .hint{flex:1 1 200px;min-width:0}
+.shopt{gap:14px;font-size:14px}.shopt label{display:flex;align-items:center;gap:6px}
 .tphead{display:flex;align-items:center;justify-content:space-between;gap:8px}.tpnew{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.tpnew:hover{border-color:var(--ink)}html[data-skin=simple] .tpnew{border-radius:6px;border-width:1px}
 .skins{position:absolute;top:0;right:0;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--topSoft)}
 .skins button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer;padding:0}
@@ -574,14 +575,21 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
 <dialog id="shdlg" style="width:min(460px,94vw)">
 <form class="ed" method="dialog" style="grid-template-columns:minmax(0,1fr)">
   <h2>작품 카드 공유</h2>
-  <div class="shprev"><img id="shImg" alt="작품 카드 미리보기"><span id="shWait" class="hint">카드를 만드는 중…</span></div>
+  <div class="shprev"><img id="shImg" alt="작품 카드 미리보기" title="눌러서 크게 보기"><span id="shWait" class="hint">카드를 만드는 중…</span></div>
   <div class="row shopt"><label><input type="checkbox" id="shCost"> 재료비 넣기</label><label><input type="checkbox" id="shGift" checked> 용도·받는 사람 넣기</label></div>
   <span class="hint" id="shMsg"></span>
   <div class="acts">
     <button type="button" class="btn ghost" id="shSave">이미지 저장</button>
+    <button type="button" class="btn ghost shcopy" id="shCopy">이미지 복사</button>
     <button type="submit" class="btn ghost" style="margin-left:auto">닫기</button>
     <button type="button" class="btn" id="shGo">공유하기</button>
   </div>
+</form>
+</dialog>
+<dialog id="shview" class="shview">
+<form method="dialog">
+  <img id="shBig" alt="작품 카드">
+  <div class="shvbar"><span class="hint" id="shvMsg">이미지 복사를 누른 뒤 카톡 대화창에 Ctrl+V로 붙여넣으세요.</span><button type="button" class="btn shcopy" id="shvCopy">이미지 복사</button><button type="submit" class="btn ghost">닫기</button></div>
 </form>
 </dialog>
 <dialog id="wdlg">
@@ -1068,7 +1076,12 @@ async function makeCard(p){await document.fonts.ready;const v=getComputedStyle(d
 async function drawShare(){if(!shProj)return;$("#shWait").textContent="카드를 만드는 중…";$("#shWait").classList.remove("hidden");$("#shMsg").textContent="";
   try{shBlob=await makeCard(shProj);const im=$("#shImg");if(im.src)URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(shBlob);$("#shWait").classList.add("hidden")}catch(e){$("#shWait").textContent="카드를 만들지 못했어요"}}
 $("#pShare").onclick=()=>{if(!pedit)return;shProj=projs.find(q=>q.id===pedit.id)||pedit;$("#shImg").removeAttribute("src");$("#shdlg").showModal();drawShare()};
-$("#shCost").onchange=drawShare;$("#shGift").onchange=drawShare;
+$("#shCost").onchange=drawShare;
+const canCopyImg=!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);document.querySelectorAll(".shcopy").forEach(b=>b.classList.toggle("hidden",!canCopyImg));
+async function copyCard(msgEl){if(!shBlob)return;try{await navigator.clipboard.write([new ClipboardItem({"image/png":shBlob})]);msgEl.textContent="복사했어요! 카톡 대화창을 누르고 Ctrl+V(맥은 ⌘V)로 붙여넣으면 돼요.";toast("카드 이미지를 복사했어요")}
+  catch(e){msgEl.textContent="이 브라우저에서는 복사가 안 돼요. 카드 위에서 마우스 오른쪽 버튼 → 이미지 복사를 써 보세요."}}
+$("#shCopy").onclick=()=>copyCard($("#shMsg"));$("#shvCopy").onclick=()=>copyCard($("#shvMsg"));
+$("#shImg").onclick=()=>{const si=$("#shImg");if(!si.src)return;const bg=$("#shBig");bg.src=si.src;const k=Math.min(innerWidth*.92/si.naturalWidth,(innerHeight*.92-80)/si.naturalHeight,1);bg.style.width=Math.round(si.naturalWidth*k)+"px";$("#shvMsg").textContent=canCopyImg?"이미지 복사를 누른 뒤 카톡 대화창에 Ctrl+V로 붙여넣으세요.":"카드를 길게 누르거나 오른쪽 버튼으로 저장·복사할 수 있어요.";$("#shview").showModal()};$("#shGift").onchange=drawShare;
 const shName=()=>`${(shProj&&shProj.name||"작품").replace(/[\\/:*?"<>|]/g,"").slice(0,30)}.png`;
 $("#shSave").onclick=()=>{if(!shBlob)return;const a=document.createElement("a");a.href=URL.createObjectURL(shBlob);a.download=shName();document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$("#shMsg").textContent="이미지를 저장했어요. 휴대폰은 다운로드 폴더나 파일 앱에서 찾을 수 있어요."};
 $("#shGo").onclick=async()=>{if(!shBlob)return;const f=new File([shBlob],shName(),{type:"image/png"});
