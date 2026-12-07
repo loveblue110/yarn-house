@@ -146,8 +146,9 @@ drop policy if exists "profiles read" on profiles;
 create policy "profiles read" on profiles for select using (auth.uid() is not null);
 drop policy if exists "profiles update self" on profiles;
 create policy "profiles update self" on profiles for update using (id = auth.uid()) with check (id = auth.uid());
-revoke select (share_code) on profiles from anon, authenticated;
+revoke all on profiles from anon, authenticated;
 grant select (id, name, avatar, created_at) on profiles to authenticated;
+grant update (name, avatar) on profiles to authenticated;
 create or replace function my_share_code() returns text
 language sql stable security definer set search_path = public as $$ select share_code from profiles where id = auth.uid() $$;
 
@@ -191,3 +192,12 @@ create policy "cards upload own" on storage.objects for insert to authenticated
 drop policy if exists "cards delete own" on storage.objects;
 create policy "cards delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'cards' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 권한 (API 자동 권한을 껐을 때도 동작하도록 명시) ----------------------------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on posts, friendships, likes, comments to authenticated;
+grant select on room_access to authenticated;
+grant select on posts, likes, comments to anon;
+revoke all on room_access from anon;
+grant execute on function room_posts(text), room_comments(text, uuid) to anon, authenticated;
+grant execute on function claim_room(text), reset_share_code(), my_share_code() to authenticated;
