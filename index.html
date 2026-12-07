@@ -1028,39 +1028,42 @@ function fitText(c,t,maxW){if(c.measureText(t).width<=maxW)return t;while(t.leng
 function wrap(c,t,maxW,lines){const out=[];let cur="";for(const ch of t){if(c.measureText(cur+ch).width>maxW){out.push(cur);cur=ch;if(out.length===lines)break}else cur+=ch}if(out.length<lines&&cur)out.push(cur);if(out.length===lines&&out.join("").length<t.length)out[lines-1]=fitText(c,out[lines-1]+"…",maxW);return out}
 let shBlob=null,shProj=null;
 async function makeCard(p){await document.fonts.ready;const v=getComputedStyle(document.documentElement),cv=k=>v.getPropertyValue(k).trim();
-  const W=1080,H=1350,M=64,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
-  const hf=cv("--hf")||"sans-serif",bf='"Noto Sans KR",sans-serif',ink=cv("--ink"),soft=cv("--soft"),acc=cv("--acc");
-  x.fillStyle=cv("--bg");x.fillRect(0,0,W,H);x.fillStyle=cv("--band");x.fillRect(0,0,W,300);
+  const hf=cv("--hf")||"sans-serif",bf='"Noto Sans KR",sans-serif',ink=cv("--ink"),soft=cv("--soft");
+  const ph=await shImgLoad(photoUrl((p.photos||[])[0]));const tall=ph&&ph.height>ph.width*1.05;
+  const M=64,G=56,IW=680;let W=1080,H=1350,PX=M,PY=M,PW=W-2*M,PH=640;
+  if(tall){H=1200;PH=H-2*M;PW=Math.round(PH*ph.width/ph.height);if(PW>900){PW=900;PH=Math.round(PW*ph.height/ph.width);PY=(H-PH)/2}W=M+PW+G+IW+M}
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  x.fillStyle=cv("--bg");x.fillRect(0,0,W,H);x.fillStyle=cv("--band");if(tall)x.fillRect(0,0,M+PW/2,H);else x.fillRect(0,0,W,300);
   // photo
-  const ph=await shImgLoad(photoUrl((p.photos||[])[0]));const PY=M,PH=640;
-  x.save();rr(x,M,PY,W-2*M,PH,36);x.clip();
-  if(ph)cover(x,ph,M,PY,W-2*M,PH);else{const ys=(p.uses||[]).map(u=>items.find(y=>y.id===u.yarn)).filter(Boolean);const cols=ys.length?ys.map(y=>hexOk(y.hex)):[cv("--panel"),cv("--line")];const bw=(W-2*M)/cols.length;cols.forEach((h,i)=>{x.fillStyle=h;x.fillRect(M+i*bw,PY,bw+1,PH)});
-    x.fillStyle="rgba(255,255,255,.85)";x.font=`140px ${bf}`;x.textAlign="center";x.fillText("🧶",W/2,PY+PH/2+50);x.textAlign="left"}
-  x.restore();x.lineWidth=6;x.strokeStyle=cv("--card");rr(x,M,PY,W-2*M,PH,36);x.stroke();
-  // status chip on photo
-  const st=p.status||"진행 중";x.font=`700 30px ${bf}`;const sw=x.measureText(st).width+44;x.fillStyle=st==="완성"?"#7cc08a":st==="진행 중"?"#f0c25a":"#c9c9c9";rr(x,M+24,PY+24,sw,56,28);x.fill();x.fillStyle="#2b1d14";x.fillText(st,M+46,PY+63);
-  // title
-  let y=PY+PH+92;x.fillStyle=ink;x.font=`700 72px ${hf}`;const tl=wrap(x,p.name||"이름 없는 작품",W-2*M,2);tl.forEach((t,i)=>x.fillText(t,M,y+i*84));y+=(tl.length-1)*84;
-  // sub line
+  x.save();rr(x,PX,PY,PW,PH,36);x.clip();
+  if(ph){if(tall)x.drawImage(ph,PX,PY,PW,PH);else cover(x,ph,PX,PY,PW,PH)}
+  else{const ys=(p.uses||[]).map(u=>items.find(y=>y.id===u.yarn)).filter(Boolean);const cols=ys.length?ys.map(y=>hexOk(y.hex)):[cv("--panel"),cv("--line")];const bw=PW/cols.length;cols.forEach((h,i)=>{x.fillStyle=h;x.fillRect(PX+i*bw,PY,bw+1,PH)});
+    x.font=`140px ${bf}`;x.textAlign="center";x.fillText("🧶",PX+PW/2,PY+PH/2+50);x.textAlign="left"}
+  x.restore();x.lineWidth=6;x.strokeStyle=cv("--card");rr(x,PX,PY,PW,PH,36);x.stroke();
+  const st=p.status||"진행 중";x.font=`700 30px ${bf}`;const sw=x.measureText(st).width+44;x.fillStyle=st==="완성"?"#7cc08a":st==="진행 중"?"#f0c25a":"#c9c9c9";rr(x,PX+24,PY+24,sw,56,28);x.fill();x.fillStyle="#2b1d14";x.fillText(st,PX+46,PY+63);
+  // info column
+  const X=tall?PX+PW+G:M,CW=tall?IW:W-2*M;let y=tall?M+70:PY+PH+92;
+  x.fillStyle=ink;x.font=`700 ${tall?64:72}px ${hf}`;const lh=tall?76:84;const tl=wrap(x,p.name||"이름 없는 작품",CW,tall?3:2);tl.forEach((t,i)=>x.fillText(t,X,y+i*lh));y+=(tl.length-1)*lh;
   const sub=[p.start&&ymd(p.start)+" 시작",p.end&&ymd(p.end)+" 완성"].filter(Boolean);const gift=$("#shGift").checked&&[p.purpose,p.giftTo&&"→ "+p.giftTo].filter(Boolean).join(" ");
-  x.font=`500 32px ${bf}`;x.fillStyle=soft;y+=56;if(sub.length||gift){x.fillText(fitText(x,[...sub,gift].filter(Boolean).join("  ·  "),W-2*M),M,y);y+=24}
-  // stats
+  x.font=`500 32px ${bf}`;x.fillStyle=soft;y+=56;
+  if(tall){for(const t of [sub.join("  ·  "),gift].filter(Boolean)){x.fillText(fitText(x,t,CW),X,y);y+=46}y-=22}
+  else if(sub.length||gift){x.fillText(fitText(x,[...sub,gift].filter(Boolean).join("  ·  "),CW),X,y);y+=24}
   const us=p.uses||[];let tb=0,tg=0;us.forEach(u=>{const yy=items.find(q=>q.id===u.yarn);const b=u.b??useB(u);tb+=b;tg+=u.unit==="g"?num(u.amt):yy?b*num(yy.gpb):0});
   const tsec=sess.filter(q=>q.project===p.id).reduce((a,q)=>a+num(q.sec),0);const cost=$("#shCost").checked?projCost(us,p.sups).t:0;
-  const stats=[tsec&&["뜬 시간",dur(tsec)],us.length&&["쓴 실",`${us.length}종 · ${fmt(r2(tb))}볼`],tg&&["무게",fmt(Math.round(tg))+"g"],cost&&["재료비",won(cost)]].filter(Boolean).slice(0,3);
-  if(stats.length){y+=28;const gw=(W-2*M-(stats.length-1)*20)/stats.length;stats.forEach(([k,val],i)=>{const sx=M+i*(gw+20);x.fillStyle=cv("--card");rr(x,sx,y,gw,128,24);x.fill();x.strokeStyle=cv("--line");x.lineWidth=3;x.stroke();
-    x.fillStyle=soft;x.font=`500 26px ${bf}`;x.fillText(k,sx+26,y+44);x.fillStyle=cv("--num")||ink;x.font=`700 40px ${hf}`;x.fillText(fitText(x,val,gw-52),sx+26,y+98)});y+=128}
-  // yarn list
-  const rows=us.slice(0,stats.length?3:5);y+=48;
+  const stats=[tsec&&["뜬 시간",dur(tsec)],us.length&&["쓴 실",`${us.length}종 · ${fmt(r2(tb))}볼`],tg&&["무게",fmt(Math.round(tg))+"g"],cost&&["재료비",won(cost)]].filter(Boolean).slice(0,tall?4:3);
+  if(stats.length){y+=28;const per=tall?2:stats.length,gw=(CW-(per-1)*20)/per;
+    stats.forEach(([k,val],i)=>{const sx=X+(i%per)*(gw+20),sy=y+Math.floor(i/per)*148,bw=(per===2&&i===stats.length-1&&i%2===0)?CW:gw;x.fillStyle=cv("--card");rr(x,sx,sy,bw,128,24);x.fill();x.strokeStyle=cv("--line");x.lineWidth=3;x.stroke();
+      x.fillStyle=soft;x.font=`500 26px ${bf}`;x.fillText(k,sx+26,sy+44);x.fillStyle=cv("--num")||ink;x.font=`700 40px ${hf}`;x.fillText(fitText(x,val,bw-52),sx+26,sy+98)});
+    y+=128+(Math.ceil(stats.length/per)-1)*148}
+  const FY=H-70,room=Math.floor((FY-48-30-(y+48))/60)+1;const rows=us.slice(0,Math.max(0,Math.min(tall?8:(stats.length?3:5),room)));y+=48;
   for(const u of rows){const yy=items.find(q=>q.id===u.yarn);const yi=yy&&await shImgLoad(photoUrl(yy.photo));
-    x.save();x.beginPath();x.arc(M+22,y,22,0,7);x.clip();if(yi)cover(x,yi,M,y-22,44,44);else{x.fillStyle=hexOk(yy&&yy.hex);x.fillRect(M,y-22,44,44)}x.restore();
-    x.fillStyle=ink;x.font=`500 30px ${bf}`;const amt=`${fmt(num(u.amt))}${u.unit==="g"?"g":"볼"}`;const aw=x.measureText(amt).width;x.fillText(fitText(x,yy?yName(yy):"지운 실",W-2*M-80-aw-30),M+64,y+11);
-    x.fillStyle=soft;x.textAlign="right";x.fillText(amt,W-M,y+11);x.textAlign="left";y+=60}
-  if(us.length>rows.length){x.fillStyle=soft;x.font=`500 26px ${bf}`;x.fillText(`외 ${us.length-rows.length}종`,M+64,y+4)}
-  // footer
-  const ic=await shImgLoad("icon-192.png");const FY=H-70;x.strokeStyle=cv("--line");x.lineWidth=2;x.beginPath();x.moveTo(M,FY-48);x.lineTo(W-M,FY-48);x.stroke();
-  if(ic){x.save();rr(x,M,FY-28,52,52,14);x.clip();x.drawImage(ic,M,FY-28,52,52);x.restore()}
-  x.fillStyle=ink;x.font=`700 34px ${hf}`;x.fillText("My yarn List",M+68,FY+10);x.fillStyle=soft;x.font=`500 26px ${bf}`;x.textAlign="right";x.fillText("yarn-house.netlify.app",W-M,FY+8);x.textAlign="left";
+    x.save();x.beginPath();x.arc(X+22,y,22,0,7);x.clip();if(yi)cover(x,yi,X,y-22,44,44);else{x.fillStyle=hexOk(yy&&yy.hex);x.fillRect(X,y-22,44,44)}x.restore();x.strokeStyle=cv("--line");x.lineWidth=2;x.beginPath();x.arc(X+22,y,22,0,7);x.stroke();
+    x.fillStyle=ink;x.font=`500 30px ${bf}`;const amt=`${fmt(num(u.amt))}${u.unit==="g"?"g":"볼"}`;const aw=x.measureText(amt).width;x.fillText(fitText(x,yy?yName(yy):"지운 실",CW-80-aw-30),X+64,y+11);
+    x.fillStyle=soft;x.textAlign="right";x.fillText(amt,X+CW,y+11);x.textAlign="left";y+=60}
+  if(us.length>rows.length&&rows.length){x.fillStyle=soft;x.font=`500 26px ${bf}`;x.fillText(`외 ${us.length-rows.length}종`,X+64,y+4)}
+  const ic=await shImgLoad("icon-192.png");x.strokeStyle=cv("--line");x.lineWidth=2;x.beginPath();x.moveTo(X,FY-48);x.lineTo(X+CW,FY-48);x.stroke();
+  if(ic){x.save();rr(x,X,FY-28,52,52,14);x.clip();x.drawImage(ic,X,FY-28,52,52);x.restore()}
+  x.fillStyle=ink;x.font=`700 34px ${hf}`;x.fillText("My yarn List",X+68,FY+10);x.fillStyle=soft;x.font=`500 26px ${bf}`;x.textAlign="right";x.fillText("yarn-house.netlify.app",X+CW,FY+8);x.textAlign="left";
   return new Promise(res=>c.toBlob(res,"image/png"))}
 async function drawShare(){if(!shProj)return;$("#shWait").textContent="카드를 만드는 중…";$("#shWait").classList.remove("hidden");$("#shMsg").textContent="";
   try{shBlob=await makeCard(shProj);const im=$("#shImg");if(im.src)URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(shBlob);$("#shWait").classList.add("hidden")}catch(e){$("#shWait").textContent="카드를 만들지 못했어요"}}
