@@ -636,7 +636,8 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
     <span class="hint">불러오면 지금 이 기기의 데이터가 파일 내용으로 바뀌어요.</span></div>
   <div class="f hidden" id="drvBox">구글 드라이브 동기화
     <div class="row"><button type="button" class="btn" id="drvGo">구글로 로그인하고 동기화 켜기</button><button type="button" class="btn ghost hidden" id="drvOff">연결 끊기</button></div>
-    <span class="hint" id="drvStatus"></span></div>
+    <span class="hint" id="drvStatus" style="font-weight:600;color:var(--ink)"></span>
+    <span class="hint">지금 동기화를 누르면 <b>이 기기의 새 기록은 올리고, 드라이브의 새 기록은 받아와서</b> 합쳐요. 기록한 기기에서 한 번, 보려는 기기에서 한 번 누르면 돼요. 같은 항목을 두 기기에서 고쳤다면 나중에 고친 쪽이 남아요.</span></div>
   <div class="acts"><button type="submit" class="btn ghost">닫기</button></div>
 </form></dialog>
 <dialog id="qrdlg" style="width:min(360px,92vw)"><form class="ed" method="dialog" style="grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center">

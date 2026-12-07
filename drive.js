@@ -6,9 +6,16 @@
   const API="https://www.googleapis.com/drive/v3/files",UP="https://www.googleapis.com/upload/drive/v3/files";
   const $=s=>document.querySelector(s);
   let saved={};try{saved=JSON.parse(localStorage.getItem("yarnDriveTok")||"{}")}catch(e){}
-  let token=saved.t&&saved.e>Date.now()+60000?saved.t:null,exp=token?saved.e:0,busy=false,dirty=false,timer=null,lastOk=localStorage.getItem("yarnDriveLast")||"";
+  let token=saved.t&&saved.e>Date.now()+60000?saved.t:null,exp=token?saved.e:0,busy=false,dirty=false,timer=null,applying=false,lastT=+localStorage.getItem("yarnDriveLastT")||0;
   const on=()=>localStorage.getItem("yarnDrive")==="on";
-  const pending=()=>localStorage.getItem("yarnDrivePending")==="1";
+  const pendSet=()=>{try{return new Set(JSON.parse(localStorage.getItem("yarnDrivePend")||"[]"))}catch(e){return new Set()}};
+  const savePend=st=>{try{localStorage.setItem("yarnDrivePend",JSON.stringify([...st]))}catch(e){}};
+  if(localStorage.getItem("yarnDrivePending")==="1"){const st=pendSet();st.add("?");savePend(st);localStorage.removeItem("yarnDrivePending")}
+  const pending=()=>pendSet().size;
+  const pad=n=>String(n).padStart(2,"0");
+  function when(t){if(!t)return"";const d=new Date(t),n=new Date(),hm=pad(d.getHours())+":"+pad(d.getMinutes());const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
+    const diff=Math.round((day(n)-day(d))/86400000);return(diff===0?"오늘 ":diff===1?"어제 ":`${d.getMonth()+1}월 ${d.getDate()}일 `)+hm}
+  function idleText(){const n=pending(),w=when(lastT);if(n)return`올릴 기록 ${n}개 있어요. 지금 동기화를 누르면 드라이브에 올라가요.${w?` (마지막으로 맞춘 때: ${w})`:""}`;return w?`✓ ${w}에 맞춤. 이 기기와 드라이브 내용이 같아요.`:"아직 동기화한 적 없어요."}
   const status=t=>{const e=$("#drvStatus");if(e)e.textContent=t;const b=$("#drvBtn");if(b)b.title=t};
   function loadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=()=>res();s.onerror=()=>rej(new Error("구글 로그인을 불러오지 못했어요"));document.head.append(s)})}
   async function getToken(){if(token&&Date.now()<exp-60000)return token;await loadGis();
@@ -21,33 +28,38 @@
   async function create(name,blob){const fd=new FormData();fd.append("metadata",new Blob([JSON.stringify({name,parents:["appDataFolder"]})],{type:"application/json"}));fd.append("file",blob);return(await api(`${UP}?uploadType=multipart&fields=id`,{method:"POST",body:fd})).json()}
   async function overwrite(id,blob){return api(`${UP}/${id}?uploadType=media`,{method:"PATCH",body:blob})}
   async function sync(interactive){if(busy){dirty=true;return}if(!cfg.googleClientId)return;
-    if(!interactive&&!(token&&Date.now()<exp-60000)){status(pending()?"이 기기에서 바꾼 내용이 아직 드라이브에 안 올라갔어요. 동기화를 눌러 주세요":"동기화하려면 ☁를 눌러 주세요");markBtn("need");return}
-    busy=true;dirty=false;markBtn("busy");status("동기화 중…");
+    if(!interactive&&!(token&&Date.now()<exp-60000)){status(idleText());markBtn("need");return}
+    busy=true;dirty=false;markBtn("busy");status("동기화 중… 올리고 받아오는 중이에요");const pendAtStart=pendSet();
     try{await getToken();await yarnStore.ready;
       const files=await list(),byName=new Map(files.map(f=>[f.name,f.id]));
-      const NEW="My-yarn-list-data.json",OLD="data.json";let got=0;
-      for(const n of [OLD,NEW])if(byName.has(n)){const remote=await(await api(`${API}/${byName.get(n)}?alt=media`)).json();got+=await yarnStore.applyRemote(remote)}
-      const body=new Blob([JSON.stringify(yarnStore.syncState())],{type:"application/json"});
+      const NEW="My-yarn-list-data.json",OLD="data.json";let got=0;const rt={};
+      for(const n of [OLD,NEW])if(byName.has(n)){const remote=await(await api(`${API}/${byName.get(n)}?alt=media`)).json();
+        for(const[k,m]of Object.entries((remote&&remote.meta)||{}))rt[k]=Math.max(rt[k]||0,+m.t||0);
+        applying=true;try{got+=await yarnStore.applyRemote(remote)}finally{applying=false}}
+      const state=yarnStore.syncState();let sent=0;for(const[k,m]of Object.entries(state.meta||{}))if(!rt[k]||(+m.t||0)>rt[k])sent++;
+      const body=new Blob([JSON.stringify(state)],{type:"application/json"});
       if(byName.has(NEW))await overwrite(byName.get(NEW),body);else await create(NEW,body);
       if(byName.has(OLD))await api(`${API}/${byName.get(OLD)}`,{method:"DELETE"});
       const local=new Set(yarnStore.blobIds());let up=0,down=0;
       for(const id of local)if(!byName.has("p-"+id)){const b=yarnStore.getBlob(id);if(b){await create("p-"+id,b);up++}}
-      for(const[name,fid]of byName)if(name.startsWith("p-")&&!local.has(name.slice(2))){const b=await(await api(`${API}/${fid}?alt=media`)).blob();await yarnStore.putBlob(name.slice(2),b);down++}
+      for(const[name,fid]of byName)if(name.startsWith("p-")&&!local.has(name.slice(2))){const b=await(await api(`${API}/${fid}?alt=media`)).blob();applying=true;try{await yarnStore.putBlob(name.slice(2),b)}finally{applying=false}down++}
       if(down)yarnStore.refresh();
-      localStorage.removeItem("yarnDrivePending");lastOk=new Date().toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});localStorage.setItem("yarnDriveLast",lastOk);
-      status(`동기화 완료 · ${lastOk}${got?` · 받은 변경 ${got}개`:""}${up||down?` · 사진 ↑${up} ↓${down}`:""}`);markBtn("ok")}
+      {const st=pendSet();pendAtStart.forEach(k=>st.delete(k));savePend(st)}lastT=Date.now();localStorage.setItem("yarnDriveLastT",String(lastT));
+      const parts=[sent?`${sent}개 올림`:"",got?`${got}개 받아옴`:"",up||down?`사진 올림 ${up} · 받아옴 ${down}`:""].filter(Boolean);
+      status(`✓ ${when(lastT)}에 맞춤 · ${parts.length?parts.join(" · "):"바뀐 것 없음"}`);markBtn("ok")}
     catch(e){status(e.message||"동기화하지 못했어요");markBtn("err")}
     busy=false;if(dirty){clearTimeout(timer);timer=setTimeout(()=>sync(false),3000)}}
-  function markBtn(st){const b=$("#drvBtn");if(!b)return;b.classList.toggle("hidden",!on());b.dataset.st=st;const pd=st==="need"&&pending();b.classList.toggle("pend",pd);b.textContent=st==="busy"?"☁ …":st==="err"?"☁ !":pd?"☁ 동기화 필요":st==="need"?"☁ 동기화":"☁"}
+  function markBtn(st){const b=$("#drvBtn");if(!b)return;b.classList.toggle("hidden",!on());b.dataset.st=st;const n=st==="busy"||st==="err"?0:pending();b.classList.toggle("pend",n>0);b.textContent=st==="busy"?"☁ 동기화 중…":st==="err"?"☁ 오류":n?`☁ 올릴 기록 ${n}`:"☁ 동기화";b.title=n?`올릴 기록 ${n}개`:lastT?when(lastT)+"에 맞춤":"구글 드라이브 동기화"}
   function disconnect(){try{if(token&&window.google)google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null;localStorage.removeItem("yarnDriveTok");localStorage.removeItem("yarnDrive");status("연결을 끊었어요. 이 기기의 데이터는 그대로 있어요.");markBtn("off");drawBox()}
-  function drawBox(){const box=$("#drvBox");if(!box)return;box.classList.remove("hidden");
+  function drawBox(keep){const box=$("#drvBox");if(!box)return;box.classList.remove("hidden");
     $("#drvGo").textContent=on()?"지금 동기화":"구글로 로그인하고 동기화 켜기";$("#drvOff").classList.toggle("hidden",!on());
-    if(!on())status("꺼져 있어요. 켜면 내 구글 드라이브의 숨김 앱 폴더에 데이터와 사진이 저장돼서 폰과 PC가 맞춰져요.");else if(lastOk&&!busy)status("마지막 동기화 "+lastOk)}
+    if(!on())status("꺼져 있어요. 켜면 내 구글 드라이브의 숨김 앱 폴더에 데이터와 사진이 저장돼서 폰과 PC가 맞춰져요.");else if(!busy&&keep!==true)status(idleText())}
   window.addEventListener("DOMContentLoaded",()=>{if(!cfg.googleClientId)return;
     drawBox();markBtn(on()?"need":"off");if(on()&&token)setTimeout(()=>sync(false),1500);
-    $("#drvGo").onclick=()=>sync(true).then(drawBox);
+    $("#drvGo").onclick=()=>sync(true).then(()=>drawBox(true));
     $("#drvOff").onclick=disconnect;
     $("#drvBtn").onclick=()=>sync(true);
-    yarnStore.onChange(()=>{if(busy||!on())return;localStorage.setItem("yarnDrivePending","1");if(!(token&&Date.now()<exp-60000))markBtn("need");clearTimeout(timer);timer=setTimeout(()=>sync(false),4000)});
+    yarnStore.onChange(path=>{if(applying||!on())return;const st=pendSet();st.add(String(path||"?"));savePend(st);if(busy){dirty=true;return}
+      markBtn(token&&Date.now()<exp-60000?"ok":"need");if($("#drvStatus")&&!busy)status(idleText());clearTimeout(timer);timer=setTimeout(()=>sync(false),4000)});
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&on()&&token&&Date.now()<exp-60000)sync(false)})});
 })();
