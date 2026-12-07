@@ -1,0 +1,115 @@
+/* 자랑하기 (community) tab: Supabase for login, posts, likes, comments, friends.
+   Only cards posted here go to the server; yarn lists etc. stay on the device. */
+(()=>{
+  const cfg=window.YARN_CONFIG||{};
+  const $=s=>document.querySelector(s);
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const VIS={private:"나만 보기",friends:"친구 공개",public:"전체 공개"};
+  let sb=null,me=null,myName="",loading=null,tab="feed",room=null,openC=new Set();
+  const toast=t=>window.appToast?window.appToast(t):console.log(t);
+  const ago=t=>{const s=(Date.now()-new Date(t).getTime())/1000;if(s<60)return"방금";if(s<3600)return Math.floor(s/60)+"분 전";if(s<86400)return Math.floor(s/3600)+"시간 전";const d=new Date(t);return`${d.getMonth()+1}월 ${d.getDate()}일`};
+  const roomLink=code=>location.origin+location.pathname+"#room-"+code;
+
+  function load(){if(sb)return Promise.resolve(sb);if(loading)return loading;
+    loading=new Promise((res,rej)=>{if(!cfg.supabaseUrl||!cfg.supabaseKey)return rej(new Error("자랑하기 서버가 아직 설정되지 않았어요"));
+      const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+      s.onload=async()=>{sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,detectSessionInUrl:true,flowType:"pkce"}});
+        const{data}=await sb.auth.getSession();me=data.session&&data.session.user||null;
+        sb.auth.onAuthStateChange((_e,ses)=>{const was=me&&me.id;me=ses&&ses.user||null;if((me&&me.id)!==was)afterLogin().then(render)});
+        await afterLogin();res(sb)};
+      s.onerror=()=>rej(new Error("자랑하기를 불러오지 못했어요. 인터넷 연결을 확인해 주세요"));document.head.append(s)});
+    return loading}
+  async function afterLogin(){if(!me)return;myName=(me.user_metadata&&(me.user_metadata.name||me.user_metadata.full_name))||"나";
+    const pend=localStorage.getItem("bragRoom");if(pend){try{await sb.rpc("claim_room",{p_code:pend})}catch(e){}localStorage.removeItem("bragRoom")}}
+  function login(){const code=room&&room.code;if(code)localStorage.setItem("bragRoom",code);
+    sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname+(code?"#room-"+code:"#brag")}})}
+
+  // ---- data
+  const imgUrl=path=>sb.storage.from("cards").getPublicUrl(path).data.publicUrl;
+  async function names(ids){ids=[...new Set(ids)].filter(Boolean);if(!ids.length||!me)return{};const{data}=await sb.from("profiles").select("id,name,avatar").in("id",ids);const m={};(data||[]).forEach(p=>m[p.id]=p);return m}
+  async function decorate(posts){if(!posts.length)return posts;const ids=posts.map(p=>p.id);
+    const[{data:lk},{data:cm}]=await Promise.all([sb.from("likes").select("post_id,user_id").in("post_id",ids),sb.from("comments").select("id,post_id,user_id,body,created_at").in("post_id",ids).order("created_at")]);
+    const nm=await names([...posts.map(p=>p.owner),...(cm||[]).map(c=>c.user_id)]);
+    return posts.map(p=>({...p,owner_name:(nm[p.owner]||{}).name||p.owner_name||"",likes:(lk||[]).filter(l=>l.post_id===p.id),
+      comments:(cm||[]).filter(c=>c.post_id===p.id).map(c=>({...c,user_name:(nm[c.user_id]||{}).name||""}))}))}
+  async function feed(){const{data,error}=await sb.from("posts").select("*").neq("owner",me.id).neq("visibility","private").order("created_at",{ascending:false}).limit(60);if(error)throw error;return decorate(data||[])}
+  async function mine(){const{data,error}=await sb.from("posts").select("*").eq("owner",me.id).order("created_at",{ascending:false});if(error)throw error;return decorate(data||[])}
+  async function roomPosts(code){
+    if(me){const{data:o}=await sb.rpc("claim_room",{p_code:code});if(!o)return{owner:null,posts:[]};
+      const{data,error}=await sb.from("posts").select("*").eq("owner",o).neq("visibility","private").order("created_at",{ascending:false});if(error)throw error;
+      const nm=await names([o]);return{owner:o,name:(nm[o]||{}).name||"",posts:await decorate(data||[])}}
+    const{data,error}=await sb.rpc("room_posts",{p_code:code});if(error)throw error;const posts=(data||[]).map(p=>({...p,likes:[],comments:null}));
+    return{owner:posts[0]&&posts[0].owner,name:posts[0]&&posts[0].owner_name||"",posts}}
+  async function friends(){const{data}=await sb.from("friendships").select("*");const rows=data||[];const nm=await names(rows.flatMap(r=>[r.requester,r.addressee]));
+    return rows.map(r=>{const other=r.requester===me.id?r.addressee:r.requester;return{...r,other,other_name:(nm[other]||{}).name||"이름 없음",incoming:r.addressee===me.id}})}
+
+  // ---- render
+  function postHtml(p,opt={}){const mineP=me&&p.owner===me.id,liked=me&&p.likes.some(l=>l.user_id===me.id),nL=p.likes.length||p.like_count||0;
+    const cs=p.comments,nC=cs?cs.length:(p.comment_count||0),open=openC.has(p.id);
+    return`<article class="bpost" data-pid="${esc(p.id)}">
+      <div class="bhead"><b>${esc(p.owner_name||(mineP?myName:""))}</b><span>${esc(ago(p.created_at))} · ${esc(VIS[p.visibility]||"")}</span>${mineP?`<button type="button" class="bmini" data-act="del">삭제</button>`:""}</div>
+      <img src="${esc(imgUrl(p.image_path))}" alt="${esc(p.title)}" loading="lazy" data-act="zoom">
+      ${p.title||p.caption?`<div class="bcap">${p.title?`<b>${esc(p.title)}</b> `:""}${esc(p.caption)}</div>`:""}
+      <div class="bacts"><button type="button" class="blike${liked?" on":""}" data-act="like">${liked?"♥":"♡"} ${nL}</button><button type="button" class="bmini" data-act="cm">💬 댓글 ${nC}</button>${mineP?`<select data-act="vis" aria-label="공개 범위">${Object.entries(VIS).map(([k,v])=>`<option value="${k}" ${k===p.visibility?"selected":""}>${v}</option>`).join("")}</select>`:""}</div>
+      ${open?`<div class="bcm">${cs?cs.map(c=>`<div class="bc"><b>${esc(c.user_name)}</b> ${esc(c.body)} <small>${esc(ago(c.created_at))}</small>${me&&(c.user_id===me.id||mineP)?`<button type="button" class="bx" data-act="cdel" data-cid="${esc(c.id)}" aria-label="댓글 지우기">×</button>`:""}</div>`).join("")||'<div class="hint">아직 댓글이 없어요</div>':'<div class="hint">불러오는 중…</div>'}
+        ${me?`<form class="bcf" data-act="cadd"><input name="body" maxlength="500" placeholder="댓글 달기" aria-label="댓글"><button class="btn">등록</button></form>`:`<button type="button" class="btn ghost" data-act="login">구글로 로그인하고 댓글 달기</button>`}</div>`:""}
+    </article>`}
+  let cache=[];
+  async function render(){const box=$("#brag");if(!box)return;
+    if(!cfg.supabaseUrl){box.innerHTML='<div class="empty"><h2>자랑하기 준비 중이에요</h2></div>';return}
+    box.innerHTML='<div class="hint">불러오는 중…</div>';
+    try{await load()}catch(e){box.innerHTML=`<div class="empty"><h2>${esc(e.message)}</h2></div>`;return}
+    try{
+      if(room){const r=await roomPosts(room.code);cache=r.posts;
+        let fr="";if(me&&r.owner&&r.owner!==me.id){const f=(await friends()).find(x=>x.other===r.owner);fr=f?(f.status==="accepted"?'<span class="bchip">친구예요</span>':'<span class="bchip">친구 신청함</span>'):`<button type="button" class="btn" data-act="freq" data-uid="${esc(r.owner)}">친구 신청</button>`}
+        box.innerHTML=`<div class="bbar"><h2>${esc(r.name||"")}님의 자랑방</h2>${fr}${me?"":`<button type="button" class="btn" data-act="login">구글로 로그인</button>`}<button type="button" class="btn ghost" data-act="leave">닫기</button></div>
+          ${r.owner?"":'<div class="empty"><h2>링크가 바뀌었거나 없는 자랑방이에요</h2></div>'}<div class="bgrid">${cache.map(p=>postHtml(p)).join("")}</div>`;return}
+      if(!me){box.innerHTML='<div class="empty"><h2>친구들과 작품을 자랑해요</h2><p>구글로 로그인하면 작품 카드를 올리고, 친구 글에 좋아요와 댓글을 달 수 있어요.</p><button type="button" class="btn" data-act="login">구글로 로그인</button></div>';return}
+      const tabs=`<div class="chips bt"><button class="chip" data-tab="feed" aria-pressed="${tab==="feed"}">친구 소식</button><button class="chip" data-tab="mine" aria-pressed="${tab==="mine"}">내 자랑방</button><button class="chip" data-tab="friends" aria-pressed="${tab==="friends"}">친구</button><span class="bme">${esc(myName)} · <button type="button" class="bmini" data-act="logout">로그아웃</button></span></div>`;
+      if(tab==="friends"){const fs=await friends();const inc=fs.filter(f=>f.status==="pending"&&f.incoming),out=fs.filter(f=>f.status==="pending"&&!f.incoming),ok=fs.filter(f=>f.status==="accepted");
+        box.innerHTML=tabs+`<section class="panel bfr"><h3>친구 신청 ${inc.length}</h3>${inc.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><button type="button" class="btn" data-act="facc" data-uid="${esc(f.other)}">수락</button><button type="button" class="btn ghost" data-act="fdel" data-uid="${esc(f.other)}">거절</button></div>`).join("")||'<div class="hint">받은 신청이 없어요</div>'}
+          <h3>친구 ${ok.length}</h3>${ok.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><button type="button" class="bmini" data-act="fdel" data-uid="${esc(f.other)}">친구 끊기</button></div>`).join("")||'<div class="hint">아직 친구가 없어요. 내 자랑방 링크를 보내서 친구 신청을 받아 보세요.</div>'}
+          ${out.length?`<h3>보낸 신청</h3>${out.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><span class="hint">기다리는 중</span><button type="button" class="bmini" data-act="fdel" data-uid="${esc(f.other)}">취소</button></div>`).join("")}`:""}</section>`;return}
+      cache=tab==="mine"?await mine():await feed();
+      let head="";if(tab==="mine"){const{data:code}=await sb.rpc("my_share_code");
+        head=`<section class="panel blink"><div><b>내 자랑방 링크</b><span class="hint">이 링크를 받은 사람은 로그인 없이도 친구 공개 글을 볼 수 있어요.</span></div><input readonly value="${esc(code?roomLink(code):"")}" aria-label="내 자랑방 링크"><button type="button" class="btn" data-act="copy">링크 복사</button><button type="button" class="bmini" data-act="reset">링크 새로 만들기</button></section>`}
+      box.innerHTML=tabs+head+(cache.length?`<div class="bgrid">${cache.map(p=>postHtml(p)).join("")}</div>`:`<div class="empty"><h2>${tab==="mine"?"아직 올린 자랑이 없어요":"아직 친구 소식이 없어요"}</h2><p>${tab==="mine"?"작품 고치기 → 📤 카드 공유 → <b>자랑하기에 올리기</b>로 올릴 수 있어요.":"친구를 맺거나 누군가 전체 공개로 올리면 여기에 보여요."}</p></div>`)}
+    catch(e){box.innerHTML=`<div class="empty"><h2>불러오지 못했어요</h2><p>${esc(e.message||e)}</p></div>`}}
+
+  async function act(e){const t=e.target.closest("[data-act],[data-tab]");if(!t)return;
+    if(t.dataset.tab){tab=t.dataset.tab;render();return}
+    const a=t.dataset.act,art=t.closest("[data-pid]"),pid=art&&art.dataset.pid,p=cache.find(x=>x.id===pid);
+    try{
+      if(a==="login")return login();
+      if(a==="logout"){await sb.auth.signOut();me=null;render();return}
+      if(a==="leave"){room=null;history.replaceState(null,"",location.pathname+location.search);render();return}
+      if(a==="zoom"&&window.appZoom)return window.appZoom(t.src,p&&p.title||"");
+      if(a==="copy"){const inp=t.parentElement.querySelector("input");try{await navigator.clipboard.writeText(inp.value);toast("링크를 복사했어요. 카톡으로 보내 보세요")}catch(_){inp.select();toast("링크를 길게 눌러 복사해 주세요")}return}
+      if(a==="reset"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="예전 링크가 막혀요. 바꿀까요?";setTimeout(()=>{t.dataset.sure="";t.textContent="링크 새로 만들기"},4000);return}await sb.rpc("reset_share_code");toast("새 링크를 만들었어요");render();return}
+      if(!me&&["like","cadd","freq"].includes(a)){toast("구글로 로그인하면 할 수 있어요");return login()}
+      if(a==="like"){const on=p.likes.some(l=>l.user_id===me.id);if(on)await sb.from("likes").delete().eq("post_id",pid).eq("user_id",me.id);else await sb.from("likes").insert({post_id:pid,user_id:me.id});await refresh(pid);return}
+      if(a==="cm"){openC.has(pid)?openC.delete(pid):openC.add(pid);if(p&&!p.comments&&room){const{data}=await sb.rpc("room_comments",{p_code:room.code,pid});p.comments=data||[]}redraw(pid);return}
+      if(a==="cdel"){await sb.from("comments").delete().eq("id",t.dataset.cid);await refresh(pid);return}
+      if(a==="del"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="정말 삭제?";setTimeout(()=>{t.dataset.sure="";t.textContent="삭제"},3000);return}
+        await sb.from("posts").delete().eq("id",pid);await sb.storage.from("cards").remove([p.image_path]);toast("자랑을 지웠어요");render();return}
+      if(a==="freq"){await sb.from("friendships").insert({requester:me.id,addressee:t.dataset.uid});toast("친구 신청을 보냈어요");render();return}
+      if(a==="facc"){await sb.from("friendships").update({status:"accepted"}).eq("requester",t.dataset.uid).eq("addressee",me.id);toast("친구가 됐어요");render();return}
+      if(a==="fdel"){const u=t.dataset.uid;await sb.from("friendships").delete().or(`and(requester.eq.${me.id},addressee.eq.${u}),and(requester.eq.${u},addressee.eq.${me.id})`);render();return}
+    }catch(err){toast("하지 못했어요: "+(err.message||err))}}
+  async function refresh(pid){const p=cache.find(x=>x.id===pid);if(!p)return;const[d]=await decorate([p]);Object.assign(p,d);redraw(pid)}
+  function redraw(pid){const el=document.querySelector(`#brag [data-pid="${CSS.escape(pid)}"]`),p=cache.find(x=>x.id===pid);if(el&&p)el.outerHTML=postHtml(p)}
+  document.addEventListener("click",e=>{if(e.target.closest("#brag"))act(e)});
+  document.addEventListener("change",async e=>{const s=e.target.closest('#brag [data-act="vis"]');if(!s)return;const pid=s.closest("[data-pid]").dataset.pid;
+    const{error}=await sb.from("posts").update({visibility:s.value}).eq("id",pid);toast(error?"바꾸지 못했어요":"공개 범위를 "+VIS[s.value]+"(으)로 바꿨어요");const p=cache.find(x=>x.id===pid);if(p&&!error)p.visibility=s.value});
+  document.addEventListener("submit",async e=>{const f=e.target.closest('#brag [data-act="cadd"]');if(!f)return;e.preventDefault();const body=f.body.value.trim();if(!body)return;const pid=f.closest("[data-pid]").dataset.pid;
+    const{error}=await sb.from("comments").insert({post_id:pid,user_id:me.id,body});if(error){toast("댓글을 달지 못했어요");return}await refresh(pid)});
+
+  // ---- public API used by index.html
+  window.bragShow=()=>{const m=location.hash.match(/^#room-([0-9a-f]{6,40})$/i);room=m?{code:m[1]}:null;render()};
+  window.bragWantsView=()=>/^#(room-|brag$|access_token=)/.test(location.hash)||/[?&]code=/.test(location.search);
+  window.bragPost=async(blob,title,caption,vis)=>{await load();if(!me){login();return false}
+    const path=`${me.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}.png`;
+    const up=await sb.storage.from("cards").upload(path,blob,{contentType:"image/png"});if(up.error)throw up.error;
+    const{error}=await sb.from("posts").insert({owner:me.id,image_path:path,title:title||"",caption:caption||"",visibility:vis||"friends"});if(error){await sb.storage.from("cards").remove([path]);throw error}
+    tab="mine";return true};
+})();

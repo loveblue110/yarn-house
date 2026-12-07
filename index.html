@@ -52,7 +52,7 @@ html[data-skin=simple] .tabs button{min-height:40px;border-radius:6px;padding:0 
 html[data-skin=simple] .tabs button::before{width:16px;text-align:center;font-size:13px;opacity:.8}
 html[data-skin=simple] .tabs button[data-v=home]::before{content:"▦"}html[data-skin=simple] .tabs button[data-v=yarn]::before{content:"◎"}
 html[data-skin=simple] .tabs button[data-v=proj]::before{content:"▤"}html[data-skin=simple] .tabs button[data-v=hook]::before{content:"⌐"}
-html[data-skin=simple] .tabs button[data-v=sup]::before{content:"◇"}html[data-skin=simple] .tabs button[data-v=time]::before{content:"◷"}
+html[data-skin=simple] .tabs button[data-v=sup]::before{content:"◇"}html[data-skin=simple] .tabs button[data-v=time]::before{content:"◷"}html[data-skin=simple] .tabs button[data-v=brag]::before{content:"♡"}
 html[data-skin=simple] .tabs button:hover{background:rgba(255,255,255,.06);color:#fff}
 html[data-skin=simple] .tabs button[aria-pressed=true]{background:rgba(255,255,255,.1);color:#fff;border-left-color:#6f9bff}
 html[data-skin=simple] .skins{order:9;position:static;margin-top:auto;padding:14px 10px 0;border-top:1px solid rgba(255,255,255,.1);color:#9aa5b1}
@@ -104,6 +104,18 @@ body:not([data-v=yarn]) .vw,body:not([data-ym=wish]) .vw,body[data-ym=wish] .ysu
 .wcard{cursor:pointer}.wcard .label{position:relative}.wdel{position:absolute;top:8px;right:10px;border:1px solid var(--line);background:var(--card);color:var(--soft,#888);border-radius:999px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer}.wdel:hover{color:#c0392b;border-color:#c0392b}.wdel.sure{background:#c0392b;border-color:#c0392b;color:#fff}html[data-skin=simple] .wdel{border-radius:4px}.wcard .label .brand{padding-right:56px}.wcard .pic{background:var(--panel)}.wcard .wdot{width:100%;height:100%}.wbuy{margin-left:auto;border:0;background:var(--acc);color:var(--accInk);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 html[data-skin=simple] .wbuy{border-radius:6px;background:#2f6fd6}html[data-skin=green] .wbuy{background:#5f9a3a}.wlink{color:var(--ink);font-size:12px}
 .shprev{display:grid;place-items:center;background:var(--panel);border-radius:12px;padding:10px;min-height:200px}.shprev img{width:100%;height:auto;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12)}.shprev img:not([src]){display:none}.shprev img{cursor:zoom-in}.shview{width:fit-content!important;padding:0;border:0;overflow:hidden;border-radius:16px;background:var(--card);max-width:96vw;max-height:96vh}.shview form{display:flex;flex-direction:column;width:min-content}.shview img{display:block;max-width:min(92vw,1100px);max-height:calc(92vh - 70px);width:auto;height:auto;margin:0 auto}.shvbar{display:flex;align-items:center;gap:8px;padding:10px 14px;flex-wrap:wrap}.shvbar .hint{flex:1 1 200px;min-width:0}
+.shpost{display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:12px}.shpost .row{gap:8px;flex-wrap:wrap}.shpost select{flex:1;min-width:0}
+.vb .bbar,.vb .bt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}.vb .bbar h2{margin:0;font:700 22px var(--hf);flex:1}.bme{margin-left:auto;color:var(--soft);font-size:13px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:16px;align-items:start}
+.bpost{background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden}.bpost>img{display:block;width:100%;height:auto;cursor:zoom-in;background:var(--panel)}
+.bhead{display:flex;align-items:center;gap:8px;padding:10px 14px}.bhead span{color:var(--soft);font-size:12px;flex:1}.bcap{padding:10px 14px 0;font-size:14px}
+.bacts{display:flex;align-items:center;gap:8px;padding:10px 14px}.bacts select{margin-left:auto;min-height:34px;font-size:13px;border-radius:8px}
+.blike{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}.blike.on{color:#d6336c;border-color:#f3a5bf;background:#fff0f5}
+.bmini{border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
+.bcm{border-top:1px solid var(--line);padding:10px 14px;display:grid;gap:6px;font-size:14px}.bc small{color:var(--soft);font-size:11px}.bc .bx{border:0;background:none;color:var(--soft);cursor:pointer}
+.bcf{display:flex;gap:6px}.bcf input{flex:1;min-width:0}.bchip{background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px}
+.blink{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}.blink>div{display:grid;flex:1 1 220px}.blink input{flex:2 1 260px;min-width:0;font-size:13px}
+.bfr h3{margin:14px 0 6px;font-size:15px}.brow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.brow b{flex:1}
 .shopt{gap:14px;font-size:14px}.shopt label{display:flex;align-items:center;gap:6px}
 .tphead{display:flex;align-items:center;justify-content:space-between;gap:8px}.tpnew{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.tpnew:hover{border-color:var(--ink)}html[data-skin=simple] .tpnew{border-radius:6px;border-width:1px}
 .skins{position:absolute;top:0;right:0;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--topSoft)}
@@ -192,7 +204,7 @@ details.panel:not([open]) summary h2{margin:0}
 .tabs{display:flex;gap:4px;margin-top:18px}
 .tabs button{min-height:46px;padding:0 22px;border:0;border-radius:14px 14px 0 0;background:var(--tab);color:var(--topSoft);font:400 18px var(--hf);cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
-body:not([data-v=home]) .vhome,body[data-v=home] .fab,body:not([data-v=yarn]) .vy,body:not([data-v=proj]) .vp,body:not([data-v=hook]) .vh,body:not([data-v=sup]) .vs,body:not([data-v=time]) .vt,body[data-v=time] .fab{display:none!important}
+body:not([data-v=home]) .vhome,body[data-v=home] .fab,body:not([data-v=yarn]) .vy,body:not([data-v=proj]) .vp,body:not([data-v=hook]) .vh,body:not([data-v=sup]) .vs,body:not([data-v=time]) .vt,body[data-v=time] .fab,body:not([data-v=brag]) .vb,body[data-v=brag] .fab{display:none!important}
 .hthumb{font:400 22px var(--hf);color:var(--ink);text-align:center;line-height:1.1}.hthumb small{display:block;font:500 12px "Noto Sans KR",sans-serif;color:var(--soft)}
 #pq{flex:1 1 220px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
@@ -327,7 +339,7 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
   <div class="skins" id="skins" role="group" aria-label="스킨 고르기"><button type="button" class="bkbtn hidden" id="drvBtn" title="구글 드라이브 동기화">☁</button><button type="button" class="bkbtn" id="bkBtn" title="백업·옮기기">백업</button><span>스킨</span><button type="button" data-skin="pink" title="핑크" aria-label="핑크 스킨" style="background:#f9d3de"></button><button type="button" data-skin="green" title="연두" aria-label="연두 스킨" style="background:#cfe5b8"></button><button type="button" data-skin="simple" title="심플 모드" aria-label="심플 모드 스킨" style="background:linear-gradient(90deg,#1f2733 0 35%,#f3f4f6 35%)"></button></div>
   <h1>My yarn List</h1>
   <p>가지고 있는 실, 작품, 코바늘을 한눈에. 카드를 누르면 고칠 수 있어요.</p>
-  <nav class="tabs" id="tabs"><button type="button" data-v="home" aria-pressed="true">홈</button><button type="button" data-v="yarn" aria-pressed="false">실 목록</button><button type="button" data-v="proj" aria-pressed="false">작품</button><button type="button" data-v="hook" aria-pressed="false">코바늘</button><button type="button" data-v="sup" aria-pressed="false">부자재</button><button type="button" data-v="time" aria-pressed="false">한땀한땀</button></nav>
+  <nav class="tabs" id="tabs"><button type="button" data-v="home" aria-pressed="true">홈</button><button type="button" data-v="yarn" aria-pressed="false">실 목록</button><button type="button" data-v="proj" aria-pressed="false">작품</button><button type="button" data-v="hook" aria-pressed="false">코바늘</button><button type="button" data-v="sup" aria-pressed="false">부자재</button><button type="button" data-v="time" aria-pressed="false">한땀한땀</button><button type="button" data-v="brag" aria-pressed="false">자랑하기</button></nav>
 </div></header>
 <div class="erpbar" id="erpbar"><div><b id="erpT">대시보드</b><small id="erpS">홈</small></div><span id="erpD"></span></div>
 
@@ -375,6 +387,7 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
   <div class="vhome home" id="home"></div>
   <div class="vw"><div id="wsum" class="hint" style="margin-bottom:10px"></div><div id="wgrid" class="grid"></div>
   <div id="wempty" class="empty hidden"><h2>위시리스트가 비어 있어요</h2><p>오른쪽 아래 <b>+ 위시 추가</b>로 사고 싶은 실을 적어 두세요. 실을 사면 <b>구매함</b>을 눌러 실 목록으로 옮길 수 있어요.</p></div></div>
+  <div class="vb" id="brag"></div>
   <div class="vy vyo"><div id="grid" class="grid"></div>
   <div id="empty" class="empty hidden"></div></div>
   <div class="vh"><div id="hsum" class="hint" style="margin-bottom:10px"></div><div id="hgrid" class="grid"></div>
@@ -577,6 +590,11 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
   <h2>작품 카드 공유</h2>
   <div class="shprev"><img id="shImg" alt="작품 카드 미리보기" title="눌러서 크게 보기"><span id="shWait" class="hint">카드를 만드는 중…</span></div>
   <div class="row shopt"><label><input type="checkbox" id="shCost"> 재료비 넣기</label><label><input type="checkbox" id="shGift" checked> 용도·받는 사람 넣기</label></div>
+  <div class="shpost" id="shPostBox">
+    <b>자랑하기에 올리기</b>
+    <input id="shCap" maxlength="200" placeholder="한 줄 소개 (선택)" aria-label="한 줄 소개">
+    <div class="row"><select id="shVis" aria-label="공개 범위"><option value="friends">친구 공개 (친구 + 내 링크 받은 사람)</option><option value="public">전체 공개</option><option value="private">나만 보기</option></select><button type="button" class="btn" id="shPost">자랑하기에 올리기</button></div>
+  </div>
   <span class="hint" id="shMsg"></span>
   <div class="acts">
     <button type="button" class="btn ghost" id="shSave">이미지 저장</button>
@@ -678,6 +696,7 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
 <script src="config.js"></script>
 <script src="store.js"></script>
 <script src="drive.js"></script>
+<script src="brag.js"></script>
 <script>
 {
 const FAMS=[["red","빨강","#d23b3b"],["orange","주황","#ec8a2f"],["yellow","노랑","#e8c022"],["green","초록","#4c9a55"],["blue","파랑","#3a6fd0"],["purple","보라","#8a55c4"],["pink","분홍","#f08fb1"],["brown","갈색·베이지","#9c6b43"],["gray","회색·검정","#6d6f75"],["white","흰색·아이보리","#f2eee2"],["multi","믹스","conic-gradient(#e85,#ec2,#5a5,#38d,#a5c,#e85)"]];
@@ -922,10 +941,13 @@ function renderHome(){if(view!=="home")return;const H=$("#home");const yr=String
 let lowOpen=false;
 $("#home").addEventListener("click",e=>{const a=e.target.closest("[data-pid]"),b=e.target.closest("[data-yid]");
   if(a){const p=projs.find(x=>x.id===a.dataset.pid);if(p&&canWrite)openProj(p)}else if(b){const y=items.find(x=>x.id===b.dataset.yid);if(y&&canWrite)openForm(y)}});
-const ERP={home:["나의 뜨개방","My yarn List / 홈"],yarn:["실 재고 관리","My yarn List / 실 목록"],proj:["작품 관리","My yarn List / 작품"],hook:["코바늘 관리","My yarn List / 코바늘"],sup:["부자재 관리","My yarn List / 부자재"],time:["작업기록","My yarn List / 작업기록"]};
+const ERP={home:["나의 뜨개방","My yarn List / 홈"],yarn:["실 재고 관리","My yarn List / 실 목록"],proj:["작품 관리","My yarn List / 작품"],hook:["코바늘 관리","My yarn List / 코바늘"],sup:["부자재 관리","My yarn List / 부자재"],time:["작업기록","My yarn List / 작업기록"],brag:["자랑하기","My yarn List / 자랑하기"]};
 function erpBar(){const e=ERP[view]||ERP.home;$("#erpT").textContent=e[0];$("#erpS").textContent=e[1];const d=new Date();$("#erpD").textContent=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")} (${"일월화수목금토"[d.getDay()]})`}
-function setView(v){view=v;erpBar();document.body.dataset.v=v;$("#tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("#addBtn").textContent=v==="proj"?"+ 작품 추가":v==="hook"?"+ 코바늘 추가":v==="sup"?"+ 부자재 추가":v==="yarn"&&ym==="wish"?"+ 위시 추가":"+ 실 추가";renderWish();renderProj();renderHooks();renderSup();renderTime();renderHome()}
+function setView(v){view=v;erpBar();if(v==="brag"&&window.bragShow)bragShow();document.body.dataset.v=v;$("#tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("#addBtn").textContent=v==="proj"?"+ 작품 추가":v==="hook"?"+ 코바늘 추가":v==="sup"?"+ 부자재 추가":v==="yarn"&&ym==="wish"?"+ 위시 추가":"+ 실 추가";renderWish();renderProj();renderHooks();renderSup();renderTime();renderHome()}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)});
+window.appToast=t=>toast(t);window.appZoom=(src,cap)=>{zList=[src];zCap=cap||"";zShow(0);$("#zoom").showModal()};
+addEventListener("load",()=>{if(window.bragWantsView&&bragWantsView())setView("brag")});
+addEventListener("hashchange",()=>{if(/^#room-/.test(location.hash))setView("brag")});
 function useB(u){const y=items.find(x=>x.id===u.yarn);return u.unit==="g"?(y&&num(y.gpb)?num(u.amt)/num(y.gpb):0):num(u.amt)}
 function renderProj(){const g=$("#pgrid"),on=view==="proj";g.classList.toggle("hidden",!on);$("#pempty").classList.toggle("hidden",!on||projs.length>0);if(!on)return;
   const order={"진행 중":0,"쉬는 중":1,"완성":2},cnt={};projs.forEach(p=>cnt[p.status||"진행 중"]=(cnt[p.status||"진행 중"]||0)+1);
@@ -1080,7 +1102,11 @@ $("#shCost").onchange=drawShare;
 const canCopyImg=!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);document.querySelectorAll(".shcopy").forEach(b=>b.classList.toggle("hidden",!canCopyImg));
 async function copyCard(msgEl){if(!shBlob)return;try{await navigator.clipboard.write([new ClipboardItem({"image/png":shBlob})]);msgEl.textContent="복사했어요! 카톡 대화창을 누르고 Ctrl+V(맥은 ⌘V)로 붙여넣으면 돼요.";toast("카드 이미지를 복사했어요")}
   catch(e){msgEl.textContent="이 브라우저에서는 복사가 안 돼요. 카드 위에서 마우스 오른쪽 버튼 → 이미지 복사를 써 보세요."}}
-$("#shCopy").onclick=()=>copyCard($("#shMsg"));$("#shvCopy").onclick=()=>copyCard($("#shvMsg"));
+$("#shCopy").onclick=()=>copyCard($("#shMsg"));
+$("#shPostBox").classList.toggle("hidden",!(window.YARN_CONFIG||{}).supabaseUrl);
+$("#shPost").onclick=async()=>{if(!shBlob||!window.bragPost)return;const b=$("#shPost");b.disabled=true;$("#shMsg").textContent="올리는 중…";
+  try{const ok=await bragPost(shBlob,shProj&&shProj.name||"",$("#shCap").value.trim(),$("#shVis").value);if(ok){$("#shCap").value="";$("#shdlg").close();$("#pdlg").close();setView("brag");toast("자랑하기에 올렸어요")}else $("#shMsg").textContent="로그인한 뒤 다시 눌러 주세요"}
+  catch(e){$("#shMsg").textContent="올리지 못했어요: "+(e.message||e)}b.disabled=false};$("#shvCopy").onclick=()=>copyCard($("#shvMsg"));
 $("#shImg").onclick=()=>{const si=$("#shImg");if(!si.src)return;const bg=$("#shBig");bg.src=si.src;const k=Math.min(innerWidth*.92/si.naturalWidth,(innerHeight*.92-80)/si.naturalHeight,1);bg.style.width=Math.round(si.naturalWidth*k)+"px";$("#shvMsg").textContent=canCopyImg?"이미지 복사를 누른 뒤 카톡 대화창에 Ctrl+V로 붙여넣으세요.":"카드를 길게 누르거나 오른쪽 버튼으로 저장·복사할 수 있어요.";$("#shview").showModal()};$("#shGift").onchange=drawShare;
 const shName=()=>`${(shProj&&shProj.name||"작품").replace(/[\\/:*?"<>|]/g,"").slice(0,30)}.png`;
 $("#shSave").onclick=()=>{if(!shBlob)return;const a=document.createElement("a");a.href=URL.createObjectURL(shBlob);a.download=shName();document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$("#shMsg").textContent="이미지를 저장했어요. 휴대폰은 다운로드 폴더나 파일 앱에서 찾을 수 있어요."};
