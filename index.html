@@ -235,6 +235,7 @@ body:not([data-v=home]) .vhome,body[data-v=home] .fab,body:not([data-v=yarn]) .v
 .day h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .day h3 small{color:var(--soft);font-weight:500;font-size:13px}
 .ses{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.ses.sesed{cursor:pointer}.ses.sesed:hover{background:var(--panel)}.ses .ed9{color:var(--soft);font-size:11px;margin-left:4px}
 .ses small{display:block;color:var(--soft);font-size:12px}
 .ses .sx{border:1.5px solid var(--line);background:var(--card);color:var(--soft);border-radius:8px;min-width:36px;height:32px;font-size:13px}
 .addt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
@@ -537,6 +538,37 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
 </dialog>
 <datalist id="hmats"><option value="알루미늄"><option value="그립형 (손잡이)"><option value="대나무"><option value="스틸 (레이스용)"><option value="플라스틱"><option value="나무"></datalist>
 <datalist id="hbrands"></datalist>
+<dialog id="sesdlg">
+<form class="ed" id="sesform" method="dialog">
+  <h2>작업 기록 고치기</h2>
+  <p class="hint full" id="sesInfo" style="margin:0;grid-column:1/-1"></p>
+  <label class="f sesT">시작한 시각<input name="st" type="time"></label>
+  <label class="f sesT">끝낸 시각<input name="et" type="time"></label>
+  <div class="f full">실제로 뜬 시간
+    <div class="row"><input name="h" type="number" min="0" step="1" inputmode="numeric" style="width:90px" aria-label="시간"> 시간 <input name="m" type="number" min="0" max="59" step="1" inputmode="numeric" style="width:90px" aria-label="분"> 분</div>
+    <span class="hint sesT">시작·끝 시각을 바꾸면 뜬 시간이 저절로 다시 계산돼요. 일시정지한 시간은 계속 빼고 계산해요.</span></div>
+  <label class="f">작품<select name="proj"></select></label>
+  <label class="f">메모<input name="memo" placeholder="예: 몸판 20단까지"></label>
+  <span id="sesMsg" class="hint full" style="grid-column:1/-1"></span>
+  <div class="acts">
+    <button type="button" class="btn del" id="sesDel">삭제</button>
+    <button type="button" class="btn ghost" id="sesCancel" style="margin-left:auto">취소</button>
+    <button type="submit" class="btn">저장</button>
+  </div>
+</form>
+</dialog>
+<dialog id="enddlg" style="width:min(400px,92vw)">
+<form class="ed" id="endform" method="dialog" style="grid-template-columns:minmax(0,1fr)">
+  <h2>실제로 언제 끝냈나요?</h2>
+  <p class="hint" id="endInfo" style="margin:0"></p>
+  <label class="f">끝낸 시각<input name="et" type="time"></label>
+  <span id="endMsg" class="hint"></span>
+  <div class="acts">
+    <button type="button" class="btn ghost" id="endNow">지금 끝낸 걸로</button>
+    <button type="submit" class="btn" style="margin-left:auto">이 시각으로 저장</button>
+  </div>
+</form>
+</dialog>
 <dialog id="wdlg">
 <form class="ed" id="wform" method="dialog">
   <h2 id="wTitle">위시 추가</h2>
@@ -1110,7 +1142,7 @@ function renderTime(){if(view!=="time")return;
   const list=sess.filter(x=>x.date===selDay).sort((a,b)=>num(a.start)-num(b.start));const st=list.reduce((a,x)=>a+num(x.sec),0);
   const [yy,mm,dd]=selDay.split("-");
   $("#dayBox").innerHTML=`<h3>${+mm}월 ${+dd}일 기록<small>${list.length?`${list.length}번 · 합계 ${dur(st)}`:"기록 없음"}</small></h3>`+
-    list.map(x=>`<div class="ses"><span>${x.manual?"직접 입력":`${hm(x.start)} ~ ${hm(x.end)}`}</span><span>${esc(projName(x.project)||"작품 미지정")}${x.memo?`<small>${esc(x.memo)}</small>`:""}</span><b>${dur(num(x.sec))}</b>${canWrite?`<button type="button" class="sx" data-sx="${esc(x.id)}" aria-label="이 기록 지우기">×</button>`:"<span></span>"}</div>`).join("")+
+    list.map(x=>`<div class="ses${canWrite?" sesed":""}" ${canWrite?`data-se="${esc(x.id)}" role="button" tabindex="0" title="눌러서 고치기"`:""}><span>${x.manual?"직접 입력":`${hm(x.start)} ~ ${hm(x.end)}`}</span><span>${esc(projName(x.project)||"작품 미지정")}${x.memo?`<small>${esc(x.memo)}</small>`:""}</span><b>${dur(num(x.sec))}</b>${canWrite?`<button type="button" class="sx" data-sx="${esc(x.id)}" aria-label="이 기록 지우기">×</button>`:"<span></span>"}</div>`).join("")+
     (canWrite?`<div class="addt"><span class="hint">깜빡하고 안 쟀다면</span><input type="number" id="addMin" min="1" step="1" inputmode="numeric" placeholder="분" aria-label="뜬 시간 (분)"><select id="addProj" aria-label="작품">${projOpts(tm.project)}</select><button type="button" class="btn ghost" id="addT">+ 직접 추가</button></div>`:"")}
 async function addSes(o){if(!secol){toast("저장소에 연결되지 않았어요");return false}
   try{await secol.doc("t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({...o,createdAt:Date.now()});return true}catch(e){toast("기록을 저장하지 못했어요");return false}}
@@ -1118,16 +1150,49 @@ $("#tNewProj").onclick=()=>{if(!canWrite)return;openProj();pFromTimer=true};
 $("#tProj").addEventListener("change",e=>{tm={...tm,project:e.target.value};saveTm();drawRows()});
 $("#tStart").onclick=()=>{const n=Date.now();if(tm.state==="idle")tm={state:"run",start:n,from:n,acc:0,project:$("#tProj").value};else if(tm.state==="pause")tm={...tm,state:"run",from:n};saveTm();drawTimer()};
 $("#tPause").onclick=()=>{if(tm.state!=="run")return;tm={...tm,state:"pause",acc:tEl()};saveTm();drawTimer()};
-$("#tStop").onclick=async()=>{if(tm.state==="idle")return;const sec=Math.round(tEl()),o={date:dstr(tm.start),start:tm.start,end:Date.now(),sec,project:$("#tProj").value||tm.project||"",memo:$("#tMemo").value.trim()};
+const LONG=3*3600;
+$("#tStop").onclick=()=>{if(tm.state==="idle")return;
+  if(tm.state==="run"&&tEl()>=LONG){const EF=$("#endform");EF.et.value=hm(Date.now());$("#endMsg").textContent="";
+    $("#endInfo").textContent=`${hm(tm.start)}에 시작해서 지금까지 ${dur(tEl())} 동안 쟀어요. 정지를 깜빡했다면 실제로 끝낸 시각을 골라 주세요.`;$("#enddlg").showModal();return}
+  stopAt(Date.now())};
+$("#endNow").onclick=()=>{$("#enddlg").close();stopAt(Date.now())};
+$("#endform").addEventListener("submit",e=>{e.preventDefault();const v=e.target.et.value;if(!v){stopAt(Date.now());$("#enddlg").close();return}
+  const [h,m]=v.split(":").map(Number),n=new Date();let t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m).getTime();if(t>Date.now()+60000)t-=86400000;
+  if(t<=tm.start){$("#endMsg").textContent=`시작한 시각(${hm(tm.start)})보다 뒤로 골라 주세요`;return}
+  $("#enddlg").close();stopAt(Math.min(t,Date.now()))});
+async function stopAt(endT){if(tm.state==="idle")return;const cut=tm.state==="run"?Math.max(0,(Date.now()-endT)/1000):0;
+  const sec=Math.round(Math.max(0,tEl()-cut)),o={date:dstr(tm.start),start:tm.start,end:endT,sec,project:$("#tProj").value||tm.project||"",memo:$("#tMemo").value.trim()};
   const prev=tm;tm={state:"idle",start:0,from:0,acc:0,project:o.project};saveTm();drawTimer();
   if(sec<5){toast("5초보다 짧아서 기록하지 않았어요");return}
-  if(await addSes(o)){$("#tMemo").value="";selDay=o.date;const d=new Date(o.start);calY=d.getFullYear();calM=d.getMonth();renderTime();toast(dur(sec)+" 기록했어요")}else{tm=prev;saveTm();drawTimer()}};
+  if(await addSes(o)){$("#tMemo").value="";selDay=o.date;const d=new Date(o.start);calY=d.getFullYear();calM=d.getMonth();renderTime();toast(dur(sec)+" 기록했어요")}else{tm=prev;saveTm();drawTimer()}}
 $("#calPrev").onclick=()=>{calM--;if(calM<0){calM=11;calY--}renderTime()};
 $("#calNext").onclick=()=>{calM++;if(calM>11){calM=0;calY++}renderTime()};
 $("#calGrid").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;selDay=b.dataset.day;renderTime()});
+let sesEd=null;const SEF=$("#sesform");
+const tOf=(base,v)=>{const [h,m]=v.split(":").map(Number),d=new Date(base);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m).getTime()};
+function openSes(x){sesEd=x;const man=!!x.manual||!x.end||x.end===x.start;$("#sesMsg").textContent="";
+  document.querySelectorAll("#sesform .sesT").forEach(el=>el.classList.toggle("hidden",man));
+  SEF.st.value=man?"":hm(x.start);SEF.et.value=man?"":hm(x.end);const mm=Math.round(num(x.sec)/60);SEF.h.value=Math.floor(mm/60);SEF.m.value=mm%60;
+  SEF.proj.innerHTML=projOpts(x.project);SEF.memo.value=x.memo||"";
+  const [,mo,dd]=x.date.split("-");$("#sesInfo").textContent=`${+mo}월 ${+dd}일 기록${man?" (직접 입력)":""}`;
+  SEF.dataset.gap=man?0:Math.max(0,(num(x.end)-num(x.start))/1000-num(x.sec));$("#sesdlg").showModal()}
+function sesRecalc(){if(!sesEd||!SEF.st.value||!SEF.et.value)return;const s0=tOf(sesEd.start,SEF.st.value);let e0=tOf(sesEd.start,SEF.et.value);if(e0<=s0)e0+=86400000;
+  const sec=Math.max(0,(e0-s0)/1000-num(SEF.dataset.gap)),mm=Math.round(sec/60);SEF.h.value=Math.floor(mm/60);SEF.m.value=mm%60}
+SEF.st.addEventListener("change",sesRecalc);SEF.et.addEventListener("change",sesRecalc);
+$("#sesCancel").onclick=()=>$("#sesdlg").close();
+$("#sesDel").onclick=async()=>{const b=$("#sesDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="정말 지울까요?";setTimeout(()=>{b.dataset.sure="";b.textContent="삭제"},3000);return}
+  b.dataset.sure="";b.textContent="삭제";const x=sesEd;$("#sesdlg").close();if(!x)return;try{await secol.doc(x.id).delete();toast("기록을 지웠어요")}catch(err){toast("지우지 못했어요")}};
+SEF.addEventListener("submit",async e=>{e.preventDefault();const x=sesEd;if(!x||!secol)return;
+  const sec=Math.round((num(SEF.h.value)*60+num(SEF.m.value))*60);if(sec<=0){$("#sesMsg").textContent="뜬 시간을 1분 이상으로 적어 주세요";return}
+  const o={...x};delete o.id;o.sec=sec;o.project=SEF.proj.value;o.memo=SEF.memo.value.trim();o.updatedAt=Date.now();
+  if(!SEF.st.closest(".sesT").classList.contains("hidden")&&SEF.st.value&&SEF.et.value){o.start=tOf(x.start,SEF.st.value);o.end=tOf(x.start,SEF.et.value);if(o.end<=o.start)o.end+=86400000;
+    if(sec>(o.end-o.start)/1000+59){$("#sesMsg").textContent="뜬 시간이 시작~끝 시각보다 길어요. 시각이나 시간을 확인해 주세요";return}}
+  try{await secol.doc(x.id).set(o);$("#sesdlg").close();toast("기록을 고쳤어요")}catch(err){$("#sesMsg").textContent="저장하지 못했어요"}});
+$("#dayBox").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.se)e.target.click()});
 $("#dayBox").addEventListener("click",async e=>{const x=e.target.closest("[data-sx]");
   if(x){if(x.dataset.sure!=="1"){x.dataset.sure="1";x.textContent="지울까요?";setTimeout(()=>{x.dataset.sure="";x.textContent="×"},3000);return}
     try{await secol.doc(x.dataset.sx).delete();toast("기록을 지웠어요")}catch(err){toast("지우지 못했어요")}return}
+  const se=e.target.closest("[data-se]");if(se&&!e.target.closest("button,input,select")){const r=sess.find(v=>v.id===se.dataset.se);if(r)openSes(r);return}
   if(e.target.id==="addT"){const m=num($("#addMin").value);if(!m){$("#addMin").focus();return}
     const [y,mo,d]=selDay.split("-").map(Number);const t=new Date(y,mo-1,d,12).getTime();
     if(await addSes({date:selDay,start:t,end:t,sec:Math.round(m*60),project:$("#addProj").value,memo:"",manual:true}))toast(dur(m*60)+" 추가했어요")}});
