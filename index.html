@@ -101,8 +101,9 @@ html[data-skin=green]{--bg:#f2f7ec;--panel:#e4efd8;--card:#fcfef9;--ink:#24331f;
 .pmeta.pat{align-items:center}.patlink{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}.patlink:hover{border-color:var(--ink)}
 .yseg{padding:16px max(5vw,16px) 0}html[data-skin=simple] .yseg{padding-left:max(2vw,16px);padding-right:max(2vw,16px)}.yseg .chips{padding:0}
 body:not([data-v=yarn]) .vw,body:not([data-ym=wish]) .vw,body[data-ym=wish] .ysum,body[data-ym=wish] .tools.vy,body[data-ym=wish] .vyo{display:none!important}
-.wcard{cursor:pointer}.wcard .label{position:relative}.wdel{position:absolute;top:8px;right:10px;border:1px solid var(--line);background:var(--card);color:var(--soft,#888);border-radius:999px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer}.wdel:hover{color:#c0392b;border-color:#c0392b}.wdel.sure{background:#c0392b;border-color:#c0392b;color:#fff}html[data-skin=simple] .wdel{border-radius:4px}.wcard .label .brand{padding-right:56px}.wcard .pic{background:var(--panel)}.wcard .wdot{width:100%;height:100%}.wbuy{margin-left:auto;border:0;background:var(--accent,#e98aa6);color:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wcard{cursor:pointer}.wcard .label{position:relative}.wdel{position:absolute;top:8px;right:10px;border:1px solid var(--line);background:var(--card);color:var(--soft,#888);border-radius:999px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer}.wdel:hover{color:#c0392b;border-color:#c0392b}.wdel.sure{background:#c0392b;border-color:#c0392b;color:#fff}html[data-skin=simple] .wdel{border-radius:4px}.wcard .label .brand{padding-right:56px}.wcard .pic{background:var(--panel)}.wcard .wdot{width:100%;height:100%}.wbuy{margin-left:auto;border:0;background:var(--acc);color:var(--accInk);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 html[data-skin=simple] .wbuy{border-radius:6px;background:#2f6fd6}html[data-skin=green] .wbuy{background:#5f9a3a}.wlink{color:var(--ink);font-size:12px}
+.shprev{display:grid;place-items:center;background:var(--panel);border-radius:12px;padding:10px;min-height:200px}.shprev img{width:100%;height:auto;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12)}.shprev img:not([src]){display:none}.shopt{gap:14px;font-size:14px}.shopt label{display:flex;align-items:center;gap:6px}
 .tphead{display:flex;align-items:center;justify-content:space-between;gap:8px}.tpnew{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.tpnew:hover{border-color:var(--ink)}html[data-skin=simple] .tpnew{border-radius:6px;border-width:1px}
 .skins{position:absolute;top:0;right:0;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--topSoft)}
 .skins button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer;padding:0}
@@ -497,6 +498,7 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
   <span id="pMsg" class="hint full" style="grid-column:1/-1"></span>
   <div class="acts">
     <button type="button" class="btn del" id="pDel">삭제</button>
+    <button type="button" class="btn ghost" id="pShare">📤 카드 공유</button>
     <button type="button" class="btn ghost" id="pCancel" style="margin-left:auto">취소</button>
     <button type="submit" class="btn" id="pSave">저장</button>
   </div>
@@ -566,6 +568,19 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
   <div class="acts">
     <button type="button" class="btn ghost" id="endNow">지금 끝낸 걸로</button>
     <button type="submit" class="btn" style="margin-left:auto">이 시각으로 저장</button>
+  </div>
+</form>
+</dialog>
+<dialog id="shdlg" style="width:min(460px,94vw)">
+<form class="ed" method="dialog" style="grid-template-columns:minmax(0,1fr)">
+  <h2>작품 카드 공유</h2>
+  <div class="shprev"><img id="shImg" alt="작품 카드 미리보기"><span id="shWait" class="hint">카드를 만드는 중…</span></div>
+  <div class="row shopt"><label><input type="checkbox" id="shCost"> 재료비 넣기</label><label><input type="checkbox" id="shGift" checked> 용도·받는 사람 넣기</label></div>
+  <span class="hint" id="shMsg"></span>
+  <div class="acts">
+    <button type="button" class="btn ghost" id="shSave">이미지 저장</button>
+    <button type="submit" class="btn ghost" style="margin-left:auto">닫기</button>
+    <button type="button" class="btn" id="shGo">공유하기</button>
   </div>
 </form>
 </dialog>
@@ -964,7 +979,7 @@ async function applySupStock(oldU,newU){const sm=us=>{const m={};(us||[]).forEac
     const nc=r2(num(x.count)-d);if(nc<0)warn.push(supName(x));try{await scol.doc(id).update({count:Math.max(0,nc),updatedAt:Date.now()})}catch(e){warn.push(supName(x)+"(저장 실패)")}}
   return warn}
 $("#addUse").onclick=()=>{$("#uses").append(useRow({}));$("#uses").lastElementChild.querySelector(".uy").focus()};
-function openProj(p){pedit=p||null;PF.reset();$("#pMsg").textContent="";$("#pTitle").textContent=p?"작품 고치기":"작품 추가";$("#pDel").classList.toggle("hidden",!p);
+function openProj(p){pedit=p||null;PF.reset();$("#pMsg").textContent="";$("#pTitle").textContent=p?"작품 고치기":"작품 추가";$("#pDel").classList.toggle("hidden",!p);$("#pShare").classList.toggle("hidden",!p);
   const v=p||{status:"진행 중",start:today()};["name","status","start","end","pattern","patternUrl","purpose","giftTo","notes"].forEach(k=>PF[k].value=v[k]||"");
   $("#uses").replaceChildren(...((p&&p.uses&&p.uses.length)?p.uses:[{}]).map(useRow));$("#psups").replaceChildren(...((p&&p.sups)||[]).map(psRow));drawPCost();pPhotos=(p&&p.photos||[]).slice();patPhotos=(p&&p.patPhotos||[]).slice();drawPP();$("#pdlg").showModal()}
 let pPhotos=[],patPhotos=[],pUp=0,patUp=0;
@@ -1005,6 +1020,57 @@ PF.addEventListener("submit",async e=>{e.preventDefault();if(!pcol){$("#pMsg").t
 $("#pDel").onclick=async()=>{const b=$("#pDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="지우면 쓴 실과 부자재가 돌아가요. 지울까요?";setTimeout(()=>{b.dataset.sure="";b.textContent="삭제"},4000);return}
   b.dataset.sure="";b.textContent="삭제";const p=pedit;$("#pdlg").close();if(!p)return;try{await pcol.doc(p.id).delete()}catch(e){toast("삭제하지 못했어요");return}
   await applyStock(p.uses,[]);await applySupStock(p.sups,[]);toast("작품을 지우고 쓴 실과 부자재를 보유량으로 돌려놨어요")};
+// project share card
+const shImgLoad=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function cover(c,img,x,y,w,h){const k=Math.max(w/img.width,h/img.height),sw=w/k,sh=h/k;c.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h)}
+function fitText(c,t,maxW){if(c.measureText(t).width<=maxW)return t;while(t.length>1&&c.measureText(t+"…").width>maxW)t=t.slice(0,-1);return t+"…"}
+function wrap(c,t,maxW,lines){const out=[];let cur="";for(const ch of t){if(c.measureText(cur+ch).width>maxW){out.push(cur);cur=ch;if(out.length===lines)break}else cur+=ch}if(out.length<lines&&cur)out.push(cur);if(out.length===lines&&out.join("").length<t.length)out[lines-1]=fitText(c,out[lines-1]+"…",maxW);return out}
+let shBlob=null,shProj=null;
+async function makeCard(p){await document.fonts.ready;const v=getComputedStyle(document.documentElement),cv=k=>v.getPropertyValue(k).trim();
+  const W=1080,H=1350,M=64,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const hf=cv("--hf")||"sans-serif",bf='"Noto Sans KR",sans-serif',ink=cv("--ink"),soft=cv("--soft"),acc=cv("--acc");
+  x.fillStyle=cv("--bg");x.fillRect(0,0,W,H);x.fillStyle=cv("--band");x.fillRect(0,0,W,300);
+  // photo
+  const ph=await shImgLoad(photoUrl((p.photos||[])[0]));const PY=M,PH=640;
+  x.save();rr(x,M,PY,W-2*M,PH,36);x.clip();
+  if(ph)cover(x,ph,M,PY,W-2*M,PH);else{const ys=(p.uses||[]).map(u=>items.find(y=>y.id===u.yarn)).filter(Boolean);const cols=ys.length?ys.map(y=>hexOk(y.hex)):[cv("--panel"),cv("--line")];const bw=(W-2*M)/cols.length;cols.forEach((h,i)=>{x.fillStyle=h;x.fillRect(M+i*bw,PY,bw+1,PH)});
+    x.fillStyle="rgba(255,255,255,.85)";x.font=`140px ${bf}`;x.textAlign="center";x.fillText("🧶",W/2,PY+PH/2+50);x.textAlign="left"}
+  x.restore();x.lineWidth=6;x.strokeStyle=cv("--card");rr(x,M,PY,W-2*M,PH,36);x.stroke();
+  // status chip on photo
+  const st=p.status||"진행 중";x.font=`700 30px ${bf}`;const sw=x.measureText(st).width+44;x.fillStyle=st==="완성"?"#7cc08a":st==="진행 중"?"#f0c25a":"#c9c9c9";rr(x,M+24,PY+24,sw,56,28);x.fill();x.fillStyle="#2b1d14";x.fillText(st,M+46,PY+63);
+  // title
+  let y=PY+PH+92;x.fillStyle=ink;x.font=`700 72px ${hf}`;const tl=wrap(x,p.name||"이름 없는 작품",W-2*M,2);tl.forEach((t,i)=>x.fillText(t,M,y+i*84));y+=(tl.length-1)*84;
+  // sub line
+  const sub=[p.start&&ymd(p.start)+" 시작",p.end&&ymd(p.end)+" 완성"].filter(Boolean);const gift=$("#shGift").checked&&[p.purpose,p.giftTo&&"→ "+p.giftTo].filter(Boolean).join(" ");
+  x.font=`500 32px ${bf}`;x.fillStyle=soft;y+=56;if(sub.length||gift){x.fillText(fitText(x,[...sub,gift].filter(Boolean).join("  ·  "),W-2*M),M,y);y+=24}
+  // stats
+  const us=p.uses||[];let tb=0,tg=0;us.forEach(u=>{const yy=items.find(q=>q.id===u.yarn);const b=u.b??useB(u);tb+=b;tg+=u.unit==="g"?num(u.amt):yy?b*num(yy.gpb):0});
+  const tsec=sess.filter(q=>q.project===p.id).reduce((a,q)=>a+num(q.sec),0);const cost=$("#shCost").checked?projCost(us,p.sups).t:0;
+  const stats=[tsec&&["뜬 시간",dur(tsec)],us.length&&["쓴 실",`${us.length}종 · ${fmt(r2(tb))}볼`],tg&&["무게",fmt(Math.round(tg))+"g"],cost&&["재료비",won(cost)]].filter(Boolean).slice(0,3);
+  if(stats.length){y+=28;const gw=(W-2*M-(stats.length-1)*20)/stats.length;stats.forEach(([k,val],i)=>{const sx=M+i*(gw+20);x.fillStyle=cv("--card");rr(x,sx,y,gw,128,24);x.fill();x.strokeStyle=cv("--line");x.lineWidth=3;x.stroke();
+    x.fillStyle=soft;x.font=`500 26px ${bf}`;x.fillText(k,sx+26,y+44);x.fillStyle=cv("--num")||ink;x.font=`700 40px ${hf}`;x.fillText(fitText(x,val,gw-52),sx+26,y+98)});y+=128}
+  // yarn list
+  const rows=us.slice(0,stats.length?3:5);y+=48;
+  for(const u of rows){const yy=items.find(q=>q.id===u.yarn);const yi=yy&&await shImgLoad(photoUrl(yy.photo));
+    x.save();x.beginPath();x.arc(M+22,y,22,0,7);x.clip();if(yi)cover(x,yi,M,y-22,44,44);else{x.fillStyle=hexOk(yy&&yy.hex);x.fillRect(M,y-22,44,44)}x.restore();
+    x.fillStyle=ink;x.font=`500 30px ${bf}`;const amt=`${fmt(num(u.amt))}${u.unit==="g"?"g":"볼"}`;const aw=x.measureText(amt).width;x.fillText(fitText(x,yy?yName(yy):"지운 실",W-2*M-80-aw-30),M+64,y+11);
+    x.fillStyle=soft;x.textAlign="right";x.fillText(amt,W-M,y+11);x.textAlign="left";y+=60}
+  if(us.length>rows.length){x.fillStyle=soft;x.font=`500 26px ${bf}`;x.fillText(`외 ${us.length-rows.length}종`,M+64,y+4)}
+  // footer
+  const ic=await shImgLoad("icon-192.png");const FY=H-70;x.strokeStyle=cv("--line");x.lineWidth=2;x.beginPath();x.moveTo(M,FY-48);x.lineTo(W-M,FY-48);x.stroke();
+  if(ic){x.save();rr(x,M,FY-28,52,52,14);x.clip();x.drawImage(ic,M,FY-28,52,52);x.restore()}
+  x.fillStyle=ink;x.font=`700 34px ${hf}`;x.fillText("My yarn List",M+68,FY+10);x.fillStyle=soft;x.font=`500 26px ${bf}`;x.textAlign="right";x.fillText("yarn-house.netlify.app",W-M,FY+8);x.textAlign="left";
+  return new Promise(res=>c.toBlob(res,"image/png"))}
+async function drawShare(){if(!shProj)return;$("#shWait").textContent="카드를 만드는 중…";$("#shWait").classList.remove("hidden");$("#shMsg").textContent="";
+  try{shBlob=await makeCard(shProj);const im=$("#shImg");if(im.src)URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(shBlob);$("#shWait").classList.add("hidden")}catch(e){$("#shWait").textContent="카드를 만들지 못했어요"}}
+$("#pShare").onclick=()=>{if(!pedit)return;shProj=projs.find(q=>q.id===pedit.id)||pedit;$("#shImg").removeAttribute("src");$("#shdlg").showModal();drawShare()};
+$("#shCost").onchange=drawShare;$("#shGift").onchange=drawShare;
+const shName=()=>`${(shProj&&shProj.name||"작품").replace(/[\\/:*?"<>|]/g,"").slice(0,30)}.png`;
+$("#shSave").onclick=()=>{if(!shBlob)return;const a=document.createElement("a");a.href=URL.createObjectURL(shBlob);a.download=shName();document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$("#shMsg").textContent="이미지를 저장했어요. 휴대폰은 다운로드 폴더나 파일 앱에서 찾을 수 있어요."};
+$("#shGo").onclick=async()=>{if(!shBlob)return;const f=new File([shBlob],shName(),{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:shProj.name||"내 작품"})}catch(e){if(e&&e.name!=="AbortError")$("#shMsg").textContent="공유하지 못했어요. 이미지 저장을 눌러 주세요."}}
+  else{$("#shMsg").textContent="이 브라우저는 바로 공유가 안 돼요. 이미지 저장 후 카톡이나 인스타에 올려 주세요.";$("#shSave").click()}};
 // card settings
 const PCS=[["pc_photo","작품 사진 (끄면 작은 카드)"],["pc_dates","시작일·완성일"],["pc_sum","쓴 실 합계"],["pc_time","뜬 시간"],["pc_cost","재료비"],["pc_purpose","용도·받는 사람"],["pc_uses","쓴 실·부자재 목록"],["pc_pattern","도안 (이름·링크·사진)"]];
 PCS.forEach(([k])=>{if(cs[k]===undefined)cs[k]=true});
