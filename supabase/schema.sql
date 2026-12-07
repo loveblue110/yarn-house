@@ -2,14 +2,14 @@
 -- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 하면 돼요.
 -- 개인 데이터(실 목록, 작품 등)는 여기에 올라가지 않아요. 자랑하기에 올린 카드만 저장돼요.
 
-create extension if not exists pgcrypto;
+-- (gen_random_uuid 는 Postgres 기본 함수라 확장이 필요 없어요)
 
 -- 사람: 구글 로그인한 사용자마다 한 줄. share_code 는 자랑방 링크의 비밀 코드.
 create table if not exists profiles (
   id uuid primary key references auth.users on delete cascade,
   name text not null default '',
   avatar text not null default '',
-  share_code text unique not null default encode(gen_random_bytes(9),'hex'),
+  share_code text unique not null default substr(replace(gen_random_uuid()::text,'-',''),1,18),
   created_at timestamptz not null default now()
 );
 
@@ -118,7 +118,7 @@ end $$;
 -- 링크 새로 만들기 (예전 링크는 더 이상 안 열림)
 create or replace function reset_share_code() returns text
 language sql security definer set search_path = public as $$
-  update profiles set share_code = encode(gen_random_bytes(9),'hex') where id = auth.uid() returning share_code
+  update profiles set share_code = substr(replace(gen_random_uuid()::text,'-',''),1,18) where id = auth.uid() returning share_code
 $$;
 
 -- 처음 로그인하면 profiles 줄 자동 생성
