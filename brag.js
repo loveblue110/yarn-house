@@ -62,7 +62,7 @@
     try{
       if(room){const r=await roomPosts(room.code);cache=r.posts;
         let fr="";if(me&&r.owner&&r.owner!==me.id){const f=(await friends()).find(x=>x.other===r.owner);fr=f?(f.status==="accepted"?'<span class="bchip">친구예요</span>':'<span class="bchip">친구 신청함</span>'):`<button type="button" class="btn" data-act="freq" data-uid="${esc(r.owner)}">친구 신청</button>`}
-        box.innerHTML=`<div class="bbar"><h2>${esc(r.name||"")}님의 자랑방</h2>${fr}${me?"":`<button type="button" class="btn" data-act="login">구글로 로그인</button>`}<button type="button" class="btn ghost" data-act="leave">닫기</button></div>
+        box.innerHTML=`<div class="bbar"><span class="roomlogo"><img src="icon-192.png" alt="">My yarn List</span><h2>${esc(r.name||"")}님의 자랑방</h2>${fr}${me?"":`<button type="button" class="btn" data-act="login">구글로 로그인</button>`}<button type="button" class="btn ghost" data-act="leave">내 앱으로</button></div>
           ${r.owner?"":'<div class="empty"><h2>링크가 바뀌었거나 없는 자랑방이에요</h2></div>'}<div class="bgrid">${cache.map(p=>postHtml(p)).join("")}</div>`;return}
       if(!me){box.innerHTML='<div class="empty"><h2>친구들과 작품을 자랑해요</h2><p>구글로 로그인하면 작품 카드를 올리고, 친구 글에 좋아요와 댓글을 달 수 있어요.</p><button type="button" class="btn" data-act="login">구글로 로그인</button></div>';return}
       const tabs=`<div class="chips bt"><button class="chip" data-tab="feed" aria-pressed="${tab==="feed"}">친구 소식</button><button class="chip" data-tab="mine" aria-pressed="${tab==="mine"}">내 자랑방</button><button class="chip" data-tab="friends" aria-pressed="${tab==="friends"}">친구</button><span class="bme">${esc(myName)} · <button type="button" class="bmini" data-act="logout">로그아웃</button></span></div>`;
@@ -82,7 +82,7 @@
     try{
       if(a==="login")return login();
       if(a==="logout"){await sb.auth.signOut();me=null;render();return}
-      if(a==="leave"){room=null;history.replaceState(null,"",location.pathname+location.search);render();return}
+      if(a==="leave"){room=null;history.replaceState(null,"",location.pathname+location.search);document.body.classList.remove("roomonly");render();return}
       if(a==="zoom"&&window.appZoom)return window.appZoom(t.src,p&&p.title||"");
       if(a==="copy"){const inp=t.parentElement.querySelector("input");try{await navigator.clipboard.writeText(inp.value);toast("링크를 복사했어요. 카톡으로 보내 보세요")}catch(_){inp.select();toast("링크를 길게 눌러 복사해 주세요")}return}
       if(a==="reset"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="예전 링크가 막혀요. 바꿀까요?";setTimeout(()=>{t.dataset.sure="";t.textContent="링크 새로 만들기"},4000);return}await sb.rpc("reset_share_code");toast("새 링크를 만들었어요");render();return}
