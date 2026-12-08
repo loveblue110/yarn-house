@@ -333,13 +333,18 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:20;box-shadow:0 8px 20px rgba(0,0,0,.25);max-width:92vw}
 .toast button{background:var(--acc);color:var(--accInk);border:0;border-radius:8px;padding:8px 12px;font-weight:700}
 .hidden{display:none!important}
+html:root .skins button.setbtn{width:28px;padding:0;font-size:15px;margin:0 0 0 6px}html:root[data-skin=simple] .skins button.setbtn{width:26px;font-size:14px;color:#fff;background:transparent;border-color:rgba(255,255,255,.25)}
+.tabchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
+.tabchk label{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);cursor:pointer;font-weight:600}
+.tabchk input{width:18px;height:18px;min-height:0;accent-color:var(--acc)}.tabchk label:has(input:not(:checked)){opacity:.55}
+html[data-skin=simple] .tabchk label{border-radius:6px;border-width:1px}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}form.ed{grid-template-columns:minmax(0,1fr)}.grid{gap:8px}.pic{width:84px;min-height:84px}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap" style="position:relative">
-  <div class="skins" id="skins" role="group" aria-label="스킨 고르기"><button type="button" class="bkbtn hidden" id="drvBtn" title="구글 드라이브 동기화">☁</button><button type="button" class="bkbtn" id="bkBtn" title="백업·옮기기">백업</button><span>스킨</span><button type="button" data-skin="pink" title="핑크" aria-label="핑크 스킨" style="background:#f9d3de"></button><button type="button" data-skin="green" title="연두" aria-label="연두 스킨" style="background:#cfe5b8"></button><button type="button" data-skin="simple" title="심플 모드" aria-label="심플 모드 스킨" style="background:linear-gradient(90deg,#1f2733 0 35%,#f3f4f6 35%)"></button></div>
+  <div class="skins" id="skins" role="group" aria-label="스킨 고르기"><button type="button" class="bkbtn hidden" id="drvBtn" title="구글 드라이브 동기화">☁</button><button type="button" class="bkbtn" id="bkBtn" title="백업·옮기기">백업</button><span>스킨</span><button type="button" data-skin="pink" title="핑크" aria-label="핑크 스킨" style="background:#f9d3de"></button><button type="button" data-skin="green" title="연두" aria-label="연두 스킨" style="background:#cfe5b8"></button><button type="button" data-skin="simple" title="심플 모드" aria-label="심플 모드 스킨" style="background:linear-gradient(90deg,#1f2733 0 35%,#f3f4f6 35%)"></button><button type="button" class="bkbtn setbtn" id="setBtn" title="환경설정" aria-label="환경설정">⚙</button></div>
   <h1>My yarn List</h1>
   <p>가지고 있는 실, 작품, 코바늘을 한눈에. 카드를 누르면 고칠 수 있어요.</p>
   <nav class="tabs" id="tabs"><button type="button" data-v="home" aria-pressed="true">홈</button><button type="button" data-v="yarn" aria-pressed="false">실 목록</button><button type="button" data-v="proj" aria-pressed="false">작품</button><button type="button" data-v="hook" aria-pressed="false">코바늘</button><button type="button" data-v="sup" aria-pressed="false">부자재</button><button type="button" data-v="time" aria-pressed="false">한땀한땀</button><button type="button" data-v="brag" aria-pressed="false">자랑하기</button></nav>
@@ -557,6 +562,16 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
 </dialog>
 <datalist id="hmats"><option value="알루미늄"><option value="그립형 (손잡이)"><option value="대나무"><option value="스틸 (레이스용)"><option value="플라스틱"><option value="나무"></datalist>
 <datalist id="hbrands"></datalist>
+<dialog id="setdlg">
+<form class="ed" id="setform" method="dialog">
+  <h2>환경설정</h2>
+  <div class="f full">보여줄 탭
+    <div class="tabchk" id="tabChk"></div>
+    <span class="hint">탭을 꺼도 그 안의 기록은 지워지지 않아요. 다시 켜면 그대로 보여요.</span></div>
+  <p class="hint full" id="setMsg" style="margin:0;grid-column:1/-1;color:#c0392b"></p>
+  <div class="acts full"><button type="submit" class="btn">닫기</button></div>
+</form>
+</dialog>
 <dialog id="sesdlg">
 <form class="ed" id="sesform" method="dialog">
   <h2>작업 기록 고치기</h2>
@@ -1316,7 +1331,7 @@ async function exportData(){const msg=$("#bkMsg");msg.textContent="모으는 중
   if(window.yarnStore)data=await yarnStore.snapshot();
   else{const d={};const put=(c,arr)=>arr.forEach(x=>{const{id,...rest}=x;d[c+"/"+id]=rest});
     put("yarns",items);put("projects",projs);put("hooks",hooks);put("supplies",sups);put("sessions",sess);put("wish",wishes);
-    d["settings/card"]=cs;d["settings/skin"]={skin:document.documentElement.dataset.skin||"pink"};d["settings/timer"]=tm;d["settings/rows"]=rows;
+    d["settings/card"]=cs;d["settings/skin"]={skin:document.documentElement.dataset.skin||"pink"};d["settings/tabs"]={off:tabsOff};d["settings/timer"]=tm;d["settings/rows"]=rows;
     const ids=new Set();items.forEach(y=>y.photo&&ids.add(y.photo));hooks.forEach(h=>h.photo&&ids.add(h.photo));sups.forEach(x=>x.photo&&ids.add(x.photo));projs.forEach(p=>[...(p.photos||[]),...(p.patPhotos||[])].forEach(i=>ids.add(i)));
     const b={};let n=0;for(const id of ids){const u=photoUrl(id);if(!u)continue;try{const r=await fetch(u);if(r.ok){const bl=await r.blob();b[id]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl)})}}catch(e){}msg.textContent=`사진 ${++n}/${ids.size}`}
     data={app:"myyarnlist",version:1,exportedAt:new Date().toISOString(),docs:d,blobs:b}}
@@ -1344,6 +1359,18 @@ function setSkin(k,save){if(!["pink","simple","green"].includes(k))k="pink";docu
   if(save&&db&&canWrite)db.doc("settings/skin").set({skin:k}).catch(()=>{})}
 try{setSkin(localStorage.getItem("yarnSkin")||"pink")}catch(e){setSkin("pink")}
 $("#skins").addEventListener("click",e=>{const b=e.target.closest("[data-skin]");if(b)setSkin(b.dataset.skin,true)});
+// 탭 보이기/숨기기 (데이터는 그대로, 화면에서만 숨김)
+let tabsOff=[];try{tabsOff=JSON.parse(localStorage.getItem("yarnTabsOff")||"[]")}catch(e){}
+function applyTabs(off,save){const all=[...$("#tabs").querySelectorAll("button")].map(b=>b.dataset.v);off=(Array.isArray(off)?off:[]).filter(v=>all.includes(v));
+  if(off.length>=all.length)off=off.slice(0,all.length-1);tabsOff=off;
+  $("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("hidden",off.includes(b.dataset.v)));
+  try{localStorage.setItem("yarnTabsOff",JSON.stringify(off))}catch(e){}
+  if(off.includes(view)&&!document.body.classList.contains("roomonly")){const first=all.find(v=>!off.includes(v));if(first)setView(first)}
+  if(save&&db&&canWrite)db.doc("settings/tabs").set({off}).catch(()=>{})}
+applyTabs(tabsOff);
+$("#setBtn").onclick=()=>{$("#setMsg").textContent="";$("#tabChk").innerHTML=[...$("#tabs").querySelectorAll("button")].map(b=>`<label><input type="checkbox" value="${b.dataset.v}" ${tabsOff.includes(b.dataset.v)?"":"checked"}>${esc(b.textContent)}</label>`).join("");$("#setdlg").showModal()};
+$("#tabChk").addEventListener("change",e=>{const boxes=[...$("#tabChk").querySelectorAll("input")];if(!boxes.some(x=>x.checked)){e.target.checked=true;$("#setMsg").textContent="탭은 하나 이상 켜 둬야 해요";return}
+  $("#setMsg").textContent="";applyTabs(boxes.filter(x=>!x.checked).map(x=>x.value),true)});
 render();renderHome();
 // storage
 (async()=>{
@@ -1358,6 +1385,7 @@ render();renderHome();
     items=snap.docs.map(d=>({...d.data(),id:d.id}));render();renderProj();renderHooks();renderHome()},
     err=>{clearTimeout(timer);note("저장소 연결이 끊겼어요. 페이지를 다시 열어 주세요.")});
   db.doc("settings/skin").onSnapshot(d=>{if(d.exists&&d.data().skin)setSkin(d.data().skin)},()=>{});
+  db.doc("settings/tabs").onSnapshot(d=>{if(d.exists&&Array.isArray(d.data().off))applyTabs(d.data().off)},()=>{});
   db.doc("settings/card").onSnapshot(d=>{if(d.exists){cs={...cs,...d.data()};render();renderProj()}},()=>{});
   pcol=db.collection("projects");
   pcol.onSnapshot(snap=>{projs=snap.docs.map(d=>({...d.data(),id:d.id}));renderProj();renderHome()},err=>{});
