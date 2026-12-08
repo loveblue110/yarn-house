@@ -20,6 +20,7 @@
       s.onerror=()=>rej(new Error("자랑하기를 불러오지 못했어요. 인터넷 연결을 확인해 주세요"));document.head.append(s)});
     return loading}
   async function afterLogin(){if(!me)return;myName=(me.user_metadata&&(me.user_metadata.name||me.user_metadata.full_name))||"나";
+    try{const{data}=await sb.from("profiles").select("name").eq("id",me.id);if(data&&data[0]&&data[0].name)myName=data[0].name}catch(e){}
     const pend=localStorage.getItem("bragRoom");if(pend){try{await sb.rpc("claim_room",{p_code:pend})}catch(e){}localStorage.removeItem("bragRoom")}}
   function login(){const code=room&&room.code;if(code)localStorage.setItem("bragRoom",code);
     sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname+(code?"#room-"+code:"#brag")}})}
@@ -64,7 +65,7 @@
         box.innerHTML=`<div class="bbar"><span class="roomlogo"><img src="icon-192.png" alt="">My yarn List</span><h2>${esc(r.name||"")}님의 자랑방</h2>${fr}${me?"":`<button type="button" class="btn" data-act="login">구글로 로그인</button>`}<button type="button" class="btn ghost" data-act="leave">내 앱으로</button></div>
           ${r.owner?"":'<div class="empty"><h2>링크가 바뀌었거나 없는 자랑방이에요</h2></div>'}<div class="bgrid">${cache.map(p=>postHtml(p)).join("")}</div>`;return}
       if(!me){box.innerHTML='<div class="empty"><h2>친구들과 작품을 자랑해요</h2><p>구글로 로그인하면 작품 카드를 올리고, 친구 글에 좋아요와 댓글을 달 수 있어요.</p><button type="button" class="btn" data-act="login">구글로 로그인</button></div>';return}
-      const tabs=`<div class="chips bt"><button class="chip" data-tab="feed" aria-pressed="${tab==="feed"}">친구 소식</button><button class="chip" data-tab="mine" aria-pressed="${tab==="mine"}">내 자랑방</button><button class="chip" data-tab="friends" aria-pressed="${tab==="friends"}">친구</button><span class="bme">${esc(myName)} · <button type="button" class="bmini" data-act="logout">로그아웃</button></span></div>`;
+      const tabs=`<div class="chips bt"><button class="chip" data-tab="feed" aria-pressed="${tab==="feed"}">친구 소식</button><button class="chip" data-tab="mine" aria-pressed="${tab==="mine"}">내 자랑방</button><button class="chip" data-tab="friends" aria-pressed="${tab==="friends"}">친구</button><span class="bme"><b>${esc(myName)}</b> · <button type="button" class="bmini" data-act="rename">이름 바꾸기</button> <button type="button" class="bmini" data-act="logout">로그아웃</button></span></div>`;
       if(tab==="friends"){const fs=await friends();const inc=fs.filter(f=>f.status==="pending"&&f.incoming),out=fs.filter(f=>f.status==="pending"&&!f.incoming),ok=fs.filter(f=>f.status==="accepted");
         box.innerHTML=tabs+`<section class="panel bfr"><h3>친구 신청 ${inc.length}</h3>${inc.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><button type="button" class="btn" data-act="facc" data-uid="${esc(f.other)}">수락</button><button type="button" class="btn ghost" data-act="fdel" data-uid="${esc(f.other)}">거절</button></div>`).join("")||'<div class="hint">받은 신청이 없어요</div>'}
           <h3>친구 ${ok.length}</h3>${ok.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><button type="button" class="bmini" data-act="fdel" data-uid="${esc(f.other)}">친구 끊기</button></div>`).join("")||'<div class="hint">아직 친구가 없어요. 내 자랑방 링크를 보내서 친구 신청을 받아 보세요.</div>'}
@@ -80,6 +81,8 @@
     const a=t.dataset.act,art=t.closest("[data-pid]"),pid=art&&art.dataset.pid,p=cache.find(x=>x.id===pid);
     try{
       if(a==="login")return login();
+      if(a==="rename"){const sp=t.closest(".bme");sp.outerHTML=`<form class="bme bname" data-act="nsave"><input name="nm" maxlength="20" value="${esc(myName)}" aria-label="표시할 이름" required><button class="btn">저장</button><button type="button" class="bmini" data-act="ncancel">취소</button></form>`;const i=document.querySelector("#brag .bname input");i.focus();i.select();return}
+      if(a==="ncancel"){render();return}
       if(a==="logout"){await sb.auth.signOut();me=null;render();return}
       if(a==="leave"){room=null;history.replaceState(null,"",location.pathname+location.search);document.body.classList.remove("roomonly");render();return}
       if(a==="zoom"&&window.appZoom)return window.appZoom(t.src,p&&p.title||"");
@@ -102,7 +105,9 @@
   document.addEventListener("click",e=>{if(e.target.closest("#brag"))act(e)});
   document.addEventListener("change",async e=>{const s=e.target.closest('#brag [data-act="vis"]');if(!s)return;const pid=s.closest("[data-pid]").dataset.pid;
     const{error}=await sb.from("posts").update({visibility:s.value}).eq("id",pid);toast(error?"바꾸지 못했어요":"공개 범위를 "+VIS[s.value]+"(으)로 바꿨어요");const p=cache.find(x=>x.id===pid);if(p&&!error)p.visibility=s.value});
-  document.addEventListener("submit",async e=>{const f=e.target.closest('#brag [data-act="cadd"]');if(!f)return;e.preventDefault();const body=f.body.value.trim();if(!body)return;const pid=f.closest("[data-pid]").dataset.pid;
+  document.addEventListener("submit",async e=>{const nf=e.target.closest('#brag [data-act="nsave"]');if(nf){e.preventDefault();const nm=nf.nm.value.trim().slice(0,20);if(!nm)return;
+    const{error}=await sb.from("profiles").update({name:nm}).eq("id",me.id);if(error){toast("이름을 바꾸지 못했어요");return}myName=nm;toast("이제 ‘"+nm+"’(으)로 보여요");render();return}
+    const f=e.target.closest('#brag [data-act="cadd"]');if(!f)return;e.preventDefault();const body=f.body.value.trim();if(!body)return;const pid=f.closest("[data-pid]").dataset.pid;
     const{error}=await sb.from("comments").insert({post_id:pid,user_id:me.id,body});if(error){toast("댓글을 달지 못했어요");return}await refresh(pid)});
 
   // ---- public API used by index.html
