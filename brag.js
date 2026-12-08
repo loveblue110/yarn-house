@@ -28,29 +28,28 @@
   const imgUrl=path=>sb.storage.from("cards").getPublicUrl(path).data.publicUrl;
   async function names(ids){ids=[...new Set(ids)].filter(Boolean);if(!ids.length||!me)return{};const{data}=await sb.from("profiles").select("id,name,avatar").in("id",ids);const m={};(data||[]).forEach(p=>m[p.id]=p);return m}
   async function decorate(posts){if(!posts.length)return posts;const ids=posts.map(p=>p.id);
-    const[{data:lk},{data:cm}]=await Promise.all([sb.from("likes").select("post_id,user_id").in("post_id",ids),sb.from("comments").select("id,post_id,user_id,body,created_at").in("post_id",ids).order("created_at")]);
+    const{data:cm}=await sb.from("comments").select("id,post_id,user_id,body,created_at").in("post_id",ids).order("created_at");
     const nm=await names([...posts.map(p=>p.owner),...(cm||[]).map(c=>c.user_id)]);
-    return posts.map(p=>({...p,owner_name:(nm[p.owner]||{}).name||p.owner_name||"",likes:(lk||[]).filter(l=>l.post_id===p.id),
-      comments:(cm||[]).filter(c=>c.post_id===p.id).map(c=>({...c,user_name:(nm[c.user_id]||{}).name||""}))}))}
+    return posts.map(p=>({...p,owner_name:(nm[p.owner]||{}).name||p.owner_name||"",      comments:(cm||[]).filter(c=>c.post_id===p.id).map(c=>({...c,user_name:(nm[c.user_id]||{}).name||""}))}))}
   async function feed(){const{data,error}=await sb.from("posts").select("*").neq("owner",me.id).neq("visibility","private").order("created_at",{ascending:false}).limit(60);if(error)throw error;return decorate(data||[])}
   async function mine(){const{data,error}=await sb.from("posts").select("*").eq("owner",me.id).order("created_at",{ascending:false});if(error)throw error;return decorate(data||[])}
   async function roomPosts(code){
     if(me){const{data:o}=await sb.rpc("claim_room",{p_code:code});if(!o)return{owner:null,posts:[]};
       const{data,error}=await sb.from("posts").select("*").eq("owner",o).neq("visibility","private").order("created_at",{ascending:false});if(error)throw error;
       const nm=await names([o]);return{owner:o,name:(nm[o]||{}).name||"",posts:await decorate(data||[])}}
-    const{data,error}=await sb.rpc("room_posts",{p_code:code});if(error)throw error;const posts=(data||[]).map(p=>({...p,likes:[],comments:null}));
+    const{data,error}=await sb.rpc("room_posts",{p_code:code});if(error)throw error;const posts=(data||[]).map(p=>({...p,comments:null}));
     return{owner:posts[0]&&posts[0].owner,name:posts[0]&&posts[0].owner_name||"",posts}}
   async function friends(){const{data}=await sb.from("friendships").select("*");const rows=data||[];const nm=await names(rows.flatMap(r=>[r.requester,r.addressee]));
     return rows.map(r=>{const other=r.requester===me.id?r.addressee:r.requester;return{...r,other,other_name:(nm[other]||{}).name||"이름 없음",incoming:r.addressee===me.id}})}
 
   // ---- render
-  function postHtml(p,opt={}){const mineP=me&&p.owner===me.id,liked=me&&p.likes.some(l=>l.user_id===me.id),nL=p.likes.length||p.like_count||0;
+  function postHtml(p,opt={}){const mineP=me&&p.owner===me.id,nL=p.like_count||0;
     const cs=p.comments,nC=cs?cs.length:(p.comment_count||0),open=openC.has(p.id);
     return`<article class="bpost" data-pid="${esc(p.id)}">
       <div class="bhead"><b>${esc(p.owner_name||(mineP?myName:""))}</b><span>${esc(ago(p.created_at))} · ${esc(VIS[p.visibility]||"")}</span>${mineP?`<button type="button" class="bmini" data-act="del">삭제</button>`:""}</div>
       <img src="${esc(imgUrl(p.image_path))}" alt="${esc(p.title)}" loading="lazy" data-act="zoom">
       ${p.title||p.caption?`<div class="bcap">${p.title?`<b>${esc(p.title)}</b> `:""}${esc(p.caption)}</div>`:""}
-      <div class="bacts"><button type="button" class="blike${liked?" on":""}" data-act="like">${liked?"♥":"♡"} ${nL}</button><button type="button" class="bmini" data-act="cm">💬 댓글 ${nC}</button>${mineP?`<select data-act="vis" aria-label="공개 범위">${Object.entries(VIS).map(([k,v])=>`<option value="${k}" ${k===p.visibility?"selected":""}>${v}</option>`).join("")}</select>`:""}</div>
+      <div class="bacts"><button type="button" class="blike" data-act="like" aria-label="좋아요">♥ <b>${nL}</b></button><button type="button" class="bmini" data-act="cm">💬 댓글 ${nC}</button>${mineP?`<select data-act="vis" aria-label="공개 범위">${Object.entries(VIS).map(([k,v])=>`<option value="${k}" ${k===p.visibility?"selected":""}>${v}</option>`).join("")}</select>`:""}</div>
       ${open?`<div class="bcm">${cs?cs.map(c=>`<div class="bc"><b>${esc(c.user_name)}</b> ${esc(c.body)} <small>${esc(ago(c.created_at))}</small>${me&&(c.user_id===me.id||mineP)?`<button type="button" class="bx" data-act="cdel" data-cid="${esc(c.id)}" aria-label="댓글 지우기">×</button>`:""}</div>`).join("")||'<div class="hint">아직 댓글이 없어요</div>':'<div class="hint">불러오는 중…</div>'}
         ${me?`<form class="bcf" data-act="cadd"><input name="body" maxlength="500" placeholder="댓글 달기" aria-label="댓글"><button class="btn">등록</button></form>`:`<button type="button" class="btn ghost" data-act="login">구글로 로그인하고 댓글 달기</button>`}</div>`:""}
     </article>`}
@@ -86,8 +85,10 @@
       if(a==="zoom"&&window.appZoom)return window.appZoom(t.src,p&&p.title||"");
       if(a==="copy"){const inp=t.parentElement.querySelector("input");try{await navigator.clipboard.writeText(inp.value);toast("링크를 복사했어요. 카톡으로 보내 보세요")}catch(_){inp.select();toast("링크를 길게 눌러 복사해 주세요")}return}
       if(a==="reset"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="예전 링크가 막혀요. 바꿀까요?";setTimeout(()=>{t.dataset.sure="";t.textContent="링크 새로 만들기"},4000);return}await sb.rpc("reset_share_code");toast("새 링크를 만들었어요");render();return}
-      if(!me&&["like","cadd","freq"].includes(a)){toast("구글로 로그인하면 할 수 있어요");return login()}
-      if(a==="like"){const on=p.likes.some(l=>l.user_id===me.id);if(on)await sb.from("likes").delete().eq("post_id",pid).eq("user_id",me.id);else await sb.from("likes").insert({post_id:pid,user_id:me.id});await refresh(pid);return}
+      if(a==="like"){if(!p)return;p.like_count=(p.like_count||0)+1;const b=t.closest(".blike");b.querySelector("b").textContent=p.like_count;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
+        const{data:n,error}=await sb.rpc("add_like",{pid,p_code:room&&room.code||null});if(error){p.like_count--;b.querySelector("b").textContent=p.like_count;throw error}
+        if(typeof n==="number"&&n>=p.like_count){p.like_count=n;b.querySelector("b").textContent=n}return}
+      if(!me&&["cadd","freq"].includes(a)){toast("구글로 로그인하면 할 수 있어요");return login()}
       if(a==="cm"){openC.has(pid)?openC.delete(pid):openC.add(pid);if(p&&!p.comments&&room){const{data}=await sb.rpc("room_comments",{p_code:room.code,pid});p.comments=data||[]}redraw(pid);return}
       if(a==="cdel"){await sb.from("comments").delete().eq("id",t.dataset.cid);await refresh(pid);return}
       if(a==="del"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="정말 삭제?";setTimeout(()=>{t.dataset.sure="";t.textContent="삭제"},3000);return}
