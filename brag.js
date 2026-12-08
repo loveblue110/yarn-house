@@ -44,20 +44,20 @@
     return rows.map(r=>{const other=r.requester===me.id?r.addressee:r.requester;return{...r,other,other_name:(nm[other]||{}).name||"이름 없음",incoming:r.addressee===me.id}})}
 
   // ---- render
-  function postHtml(p,opt={}){const mineP=me&&p.owner===me.id,nL=p.like_count||0;
+  function postHtml(p,opt={}){const fr=opt.fr||curFr,mineP=me&&p.owner===me.id,nL=p.like_count||0;
     const cs=p.comments,nC=cs?cs.length:(p.comment_count||0),open=openC.has(p.id);
     return`<article class="bpost" data-pid="${esc(p.id)}">
-      <div class="bhead"><b>${esc(p.owner_name||(mineP?myName:""))}</b><span>${esc(ago(p.created_at))} · ${esc(VIS[p.visibility]||"")}</span>${mineP?`<button type="button" class="bmini" data-act="del">삭제</button>`:""}</div>
+      <div class="bhead"><b>${esc(p.owner_name||(mineP?myName:""))}</b><span>${esc(ago(p.created_at))} · ${esc(VIS[p.visibility]||"")}</span>${mineP?`<button type="button" class="bmini" data-act="del">삭제</button>`:""}${!mineP&&fr?(!fr[p.owner]?`<button type="button" class="bmini bfreq" data-act="freq" data-uid="${esc(p.owner)}">+ 친구 신청</button>`:fr[p.owner]==="incoming"?`<button type="button" class="bmini bfreq" data-act="facc" data-uid="${esc(p.owner)}">친구 수락</button>`:fr[p.owner]==="pending"?`<i class="bchip bsent">신청함</i>`:""):""}</div>
       <img src="${esc(imgUrl(p.image_path))}" alt="${esc(p.title)}" loading="lazy" data-act="zoom">
       ${p.title||p.caption?`<div class="bcap">${p.title?`<b>${esc(p.title)}</b> `:""}${esc(p.caption)}</div>`:""}
       <div class="bacts"><button type="button" class="blike" data-act="like" aria-label="좋아요">♥ <b>${nL}</b></button><button type="button" class="bmini" data-act="cm">💬 댓글 ${nC}</button>${mineP?`<select data-act="vis" aria-label="공개 범위">${Object.entries(VIS).map(([k,v])=>`<option value="${k}" ${k===p.visibility?"selected":""}>${v}</option>`).join("")}</select>`:""}</div>
       ${open?`<div class="bcm">${cs?cs.map(c=>`<div class="bc"><b>${esc(c.user_name)}</b> ${esc(c.body)} <small>${esc(ago(c.created_at))}</small>${me&&(c.user_id===me.id||mineP)?`<button type="button" class="bx" data-act="cdel" data-cid="${esc(c.id)}" aria-label="댓글 지우기">×</button>`:""}</div>`).join("")||'<div class="hint">아직 댓글이 없어요</div>':'<div class="hint">불러오는 중…</div>'}
         ${me?`<form class="bcf" data-act="cadd"><input name="body" maxlength="500" placeholder="댓글 달기" aria-label="댓글"><button class="btn">등록</button></form>`:`<button type="button" class="btn ghost" data-act="login">구글로 로그인하고 댓글 달기</button>`}</div>`:""}
     </article>`}
-  let cache=[];
+  let cache=[],curFr=null;
   async function render(){const box=$("#brag");if(!box)return;
     if(!cfg.supabaseUrl){box.innerHTML='<div class="empty"><h2>자랑하기 준비 중이에요</h2></div>';return}
-    box.innerHTML='<div class="hint">불러오는 중…</div>';
+    box.innerHTML='<div class="hint">불러오는 중…</div>';curFr=null;
     try{await load()}catch(e){box.innerHTML=`<div class="empty"><h2>${esc(e.message)}</h2></div>`;return}
     try{
       if(room){const r=await roomPosts(room.code);cache=r.posts;
@@ -67,13 +67,16 @@
       if(!me){box.innerHTML='<div class="empty"><h2>친구들과 작품을 자랑해요</h2><p>구글로 로그인하면 작품 카드를 올리고, 친구 글에 좋아요와 댓글을 달 수 있어요.</p><button type="button" class="btn" data-act="login">구글로 로그인</button></div>';return}
       const tabs=`<div class="chips bt"><button class="chip" data-tab="feed" aria-pressed="${tab==="feed"}">친구 소식</button><button class="chip" data-tab="mine" aria-pressed="${tab==="mine"}">내 자랑방</button><button class="chip" data-tab="friends" aria-pressed="${tab==="friends"}">친구</button><span class="bme"><b>${esc(myName)}</b> · <button type="button" class="bmini" data-act="rename">이름 바꾸기</button> <button type="button" class="bmini" data-act="logout">로그아웃</button></span></div>`;
       if(tab==="friends"){const fs=await friends();const inc=fs.filter(f=>f.status==="pending"&&f.incoming),out=fs.filter(f=>f.status==="pending"&&!f.incoming),ok=fs.filter(f=>f.status==="accepted");
-        box.innerHTML=tabs+`<section class="panel bfr"><h3>친구 신청 ${inc.length}</h3>${inc.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><button type="button" class="btn" data-act="facc" data-uid="${esc(f.other)}">수락</button><button type="button" class="btn ghost" data-act="fdel" data-uid="${esc(f.other)}">거절</button></div>`).join("")||'<div class="hint">받은 신청이 없어요</div>'}
-          <h3>친구 ${ok.length}</h3>${ok.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><button type="button" class="bmini" data-act="fdel" data-uid="${esc(f.other)}">친구 끊기</button></div>`).join("")||'<div class="hint">아직 친구가 없어요. 내 자랑방 링크를 보내서 친구 신청을 받아 보세요.</div>'}
+        const{data:fcode}=await sb.rpc("my_friend_code");
+        box.innerHTML=tabs+`<section class="panel blink bcode"><div><b>내 친구 코드</b><span class="hint">이 코드를 알려 주면 링크 없이도 친구 신청을 받을 수 있어요.</span></div><input readonly value="${esc(fcode||"")}" aria-label="내 친구 코드" class="fcode"><button type="button" class="btn" data-act="copy">코드 복사</button>
+          <form class="bfcode" data-act="fcode"><input name="code" maxlength="6" placeholder="친구 코드 6자리" aria-label="친구 코드" autocomplete="off" autocapitalize="characters"><button class="btn">친구 신청</button></form></section>
+          <section class="panel bfr"><h3>친구 신청 ${inc.length}</h3>${inc.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><button type="button" class="btn" data-act="facc" data-uid="${esc(f.other)}">수락</button><button type="button" class="btn ghost" data-act="fdel" data-uid="${esc(f.other)}">거절</button></div>`).join("")||'<div class="hint">받은 신청이 없어요</div>'}
+          <h3>친구 ${ok.length}</h3>${ok.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><button type="button" class="bmini" data-act="fdel" data-uid="${esc(f.other)}">친구 끊기</button></div>`).join("")||'<div class="hint">아직 친구가 없어요. 내 친구 코드나 자랑방 링크를 알려 주고 친구 신청을 받아 보세요.</div>'}
           ${out.length?`<h3>보낸 신청</h3>${out.map(f=>`<div class="brow"><b>${esc(f.other_name)}</b><span class="hint">기다리는 중</span><button type="button" class="bmini" data-act="fdel" data-uid="${esc(f.other)}">취소</button></div>`).join("")}`:""}</section>`;return}
-      cache=tab==="mine"?await mine():await feed();
+      cache=tab==="mine"?await mine():await feed();let fr=null;if(tab==="feed"){fr={};(await friends()).forEach(f=>fr[f.other]=f.status==="pending"&&f.incoming?"incoming":f.status)}curFr=fr;
       let head="";if(tab==="mine"){const{data:code}=await sb.rpc("my_share_code");
         head=`<section class="panel blink"><div><b>내 자랑방 링크</b><span class="hint">이 링크를 받은 사람은 로그인 없이도 친구 공개 글을 볼 수 있어요.</span></div><input readonly value="${esc(code?roomLink(code):"")}" aria-label="내 자랑방 링크"><button type="button" class="btn" data-act="copy">링크 복사</button><button type="button" class="bmini" data-act="reset">링크 새로 만들기</button></section>`}
-      box.innerHTML=tabs+head+(cache.length?`<div class="bgrid">${cache.map(p=>postHtml(p)).join("")}</div>`:`<div class="empty"><h2>${tab==="mine"?"아직 올린 자랑이 없어요":"아직 친구 소식이 없어요"}</h2><p>${tab==="mine"?"작품 고치기 → 📤 카드 공유 → <b>자랑하기에 올리기</b>로 올릴 수 있어요.":"친구를 맺거나 누군가 전체 공개로 올리면 여기에 보여요."}</p></div>`)}
+      box.innerHTML=tabs+head+(cache.length?`<div class="bgrid">${cache.map(p=>postHtml(p,{fr})).join("")}</div>`:`<div class="empty"><h2>${tab==="mine"?"아직 올린 자랑이 없어요":"아직 친구 소식이 없어요"}</h2><p>${tab==="mine"?"작품 고치기 → 📤 카드 공유 → <b>자랑하기에 올리기</b>로 올릴 수 있어요.":"친구를 맺거나 누군가 전체 공개로 올리면 여기에 보여요."}</p></div>`)}
     catch(e){box.innerHTML=`<div class="empty"><h2>불러오지 못했어요</h2><p>${esc(e.message||e)}</p></div>`}}
 
   async function act(e){const t=e.target.closest("[data-act],[data-tab]");if(!t)return;
@@ -86,7 +89,7 @@
       if(a==="logout"){await sb.auth.signOut();me=null;render();return}
       if(a==="leave"){room=null;history.replaceState(null,"",location.pathname+location.search);document.body.classList.remove("roomonly");render();return}
       if(a==="zoom"&&window.appZoom)return window.appZoom(t.src,p&&p.title||"");
-      if(a==="copy"){const inp=t.parentElement.querySelector("input");try{await navigator.clipboard.writeText(inp.value);toast("링크를 복사했어요. 카톡으로 보내 보세요")}catch(_){inp.select();toast("링크를 길게 눌러 복사해 주세요")}return}
+      if(a==="copy"){const inp=t.parentElement.querySelector("input");try{await navigator.clipboard.writeText(inp.value);toast(inp.classList.contains("fcode")?"친구 코드를 복사했어요":"링크를 복사했어요. 카톡으로 보내 보세요")}catch(_){inp.select();toast("링크를 길게 눌러 복사해 주세요")}return}
       if(a==="reset"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="예전 링크가 막혀요. 바꿀까요?";setTimeout(()=>{t.dataset.sure="";t.textContent="링크 새로 만들기"},4000);return}await sb.rpc("reset_share_code");toast("새 링크를 만들었어요");render();return}
       if(a==="like"){if(!p)return;p.like_count=(p.like_count||0)+1;const b=t.closest(".blike");b.querySelector("b").textContent=p.like_count;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
         const{data:n,error}=await sb.rpc("add_like",{pid,p_code:room&&room.code||null});if(error){p.like_count--;b.querySelector("b").textContent=p.like_count;throw error}
@@ -107,6 +110,9 @@
     const{error}=await sb.from("posts").update({visibility:s.value}).eq("id",pid);toast(error?"바꾸지 못했어요":"공개 범위를 "+VIS[s.value]+"(으)로 바꿨어요");const p=cache.find(x=>x.id===pid);if(p&&!error)p.visibility=s.value});
   document.addEventListener("submit",async e=>{const nf=e.target.closest('#brag [data-act="nsave"]');if(nf){e.preventDefault();const nm=nf.nm.value.trim().slice(0,20);if(!nm)return;
     const{error}=await sb.from("profiles").update({name:nm}).eq("id",me.id);if(error){toast("이름을 바꾸지 못했어요");return}myName=nm;toast("이제 ‘"+nm+"’(으)로 보여요");render();return}
+    const fc=e.target.closest('#brag [data-act="fcode"]');if(fc){e.preventDefault();const code=fc.code.value.trim();if(!code)return;
+      const{data,error}=await sb.rpc("friend_request_by_code",{p_code:code});if(error){toast(error.message||"신청하지 못했어요");return}
+      const nm=(data&&data.name)||"친구";toast({sent:nm+"님에게 친구 신청을 보냈어요",accepted:nm+"님과 친구가 됐어요",already:nm+"님과는 이미 친구예요",pending:nm+"님에게 이미 신청했어요"}[data&&data.result]||"신청했어요");render();return}
     const f=e.target.closest('#brag [data-act="cadd"]');if(!f)return;e.preventDefault();const body=f.body.value.trim();if(!body)return;const pid=f.closest("[data-pid]").dataset.pid;
     const{error}=await sb.from("comments").insert({post_id:pid,user_id:me.id,body});if(error){toast("댓글을 달지 못했어요");return}await refresh(pid)});
 
