@@ -118,7 +118,7 @@ body.roomonly .top,body.roomonly .erpbar,body.roomonly .fab,body.roomonly #coffe
 .bcm{border-top:1px solid var(--line);padding:10px 14px;display:grid;gap:6px;font-size:14px}.bc small{color:var(--soft);font-size:11px}.bc .bx{border:0;background:none;color:var(--soft);cursor:pointer}
 [data-badge]:not([data-badge=""]){position:relative}[data-badge]:not([data-badge=""])::after{content:attr(data-badge);position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e0445a;color:#fff;font:700 11px/18px sans-serif;text-align:center;box-sizing:border-box}.bdot{background:#e0445a;color:#fff;border-radius:9px;padding:0 6px;font-size:11px}.breq{align-items:flex-start}.breq>div{flex:1;min-width:0;word-break:break-all}.breq.done{opacity:.55}.breq code{font-size:13px}.bsent{font-style:normal;font-size:12px;padding:3px 10px}.bfreq{white-space:nowrap}.bcode input.fcode{flex:0 1 130px;font:700 18px var(--hf);letter-spacing:.15em;text-align:center}.bfcode{display:flex;gap:6px;flex-basis:100%;padding-top:8px;border-top:1px dashed var(--line)}.bfcode input{flex:1;min-width:0;max-width:220px;text-transform:uppercase;letter-spacing:.1em}.bcf{display:flex;gap:6px}.bcf input{flex:1;min-width:0}.bchip{background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px}
 .blink{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}.blink>div{display:grid;flex:1 1 220px}.blink input{flex:2 1 260px;min-width:0;font-size:13px}
-.bfr h3{margin:14px 0 6px;font-size:15px}.brow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.brow b{flex:1}
+.bfr h3,#reqAdmin h3{margin:14px 0 6px;font-size:15px}#reqAdmin{border-top:1px dashed var(--line);padding-top:6px}#reqAdmin .brow{flex-wrap:wrap}.brow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.brow b{flex:1}
 .shopt{gap:14px;font-size:14px}.shopt label{display:flex;align-items:center;gap:6px}
 .tphead{display:flex;align-items:center;justify-content:space-between;gap:8px}.tpnew{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.tpnew:hover{border-color:var(--ink)}html[data-skin=simple] .tpnew{border-radius:6px;border-width:1px}
 .skins{position:absolute;top:0;right:0;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--topSoft)}
@@ -563,13 +563,13 @@ html[data-skin=simple] .tabchk label{border-radius:6px;border-width:1px}
 <datalist id="hmats"><option value="알루미늄"><option value="그립형 (손잡이)"><option value="대나무"><option value="스틸 (레이스용)"><option value="플라스틱"><option value="나무"></datalist>
 <datalist id="hbrands"></datalist>
 <dialog id="reqdlg" style="width:min(440px,94vw)"><form class="ed" id="reqform" style="grid-template-columns:minmax(0,1fr)">
-  <h2>동기화 신청하기</h2>
-  <p class="hint" style="margin:0">구글 드라이브 동기화는 등록된 구글 계정만 쓸 수 있어요. 이름과 구글 메일을 남겨 주시면 등록한 뒤 쓸 수 있어요.</p>
+  <h2>드라이브 백업 사용 요청</h2>
+  <p class="hint" style="margin:0">구글 드라이브 동기화는 등록된 구글 계정만 쓸 수 있어요. 이름과 구글 메일을 남겨 주시면 관리자가 등록한 뒤 쓸 수 있어요. (자랑하기의 친구 신청과는 달라요)</p>
   <label class="f">이름<input name="name" maxlength="40" required placeholder="예: 써니"></label>
   <label class="f">구글 메일<input name="email" type="email" maxlength="120" required placeholder="example@gmail.com" autocomplete="email"></label>
   <label class="f">하고 싶은 말 (선택)<input name="memo" maxlength="300"></label>
   <p class="hint" id="reqMsg" style="margin:0"></p>
-  <div class="acts"><button type="button" class="btn ghost" id="reqCancel">닫기</button><button type="submit" class="btn" id="reqSend">신청하기</button></div>
+  <div class="acts"><button type="button" class="btn ghost" id="reqCancel">닫기</button><button type="submit" class="btn" id="reqSend">요청 보내기</button></div>
 </form></dialog>
 <dialog id="setdlg">
 <form class="ed" id="setform" method="dialog">
@@ -578,8 +578,9 @@ html[data-skin=simple] .tabchk label{border-radius:6px;border-width:1px}
     <div class="tabchk" id="tabChk"></div>
     <span class="hint">탭을 꺼도 그 안의 기록은 지워지지 않아요. 다시 켜면 그대로 보여요.</span></div>
   <div class="f full">구글 드라이브 동기화
-    <span class="hint">다른 기기와 기록을 맞추려면 구글 드라이브 동기화를 써요. 처음 쓰는 분은 신청해 주시면 등록해 드려요.</span>
-    <div class="row"><button type="button" class="btn ghost" data-req>동기화 신청하기</button></div></div>
+    <span class="hint">다른 기기와 기록을 맞추려면 구글 드라이브 동기화를 써요. 처음 쓰는 분은 사용 요청을 보내 주시면 등록해 드려요.</span>
+    <div class="row"><button type="button" class="btn ghost" data-req>드라이브 백업 사용 요청하기</button></div></div>
+  <div class="f full hidden" id="reqAdmin"></div>
   <p class="hint full" id="setMsg" style="margin:0;grid-column:1/-1;color:#c0392b"></p>
   <div class="acts full"><button type="submit" class="btn">닫기</button></div>
 </form>
@@ -708,7 +709,7 @@ html[data-skin=simple] .tabchk label{border-radius:6px;border-width:1px}
   <div class="f hidden" id="drvBox">구글 드라이브 동기화
     <div class="row"><button type="button" class="btn" id="drvGo">구글로 로그인하고 동기화 켜기</button><button type="button" class="btn ghost hidden" id="drvOff">연결 끊기</button></div>
     <span class="hint" id="drvStatus" style="font-weight:600;color:var(--ink)"></span>
-    <span class="hint">처음 쓰는 분은 먼저 신청이 필요해요. <button type="button" class="bmini" data-req>동기화 신청하기</button></span>
+    <span class="hint">처음 쓰는 분은 먼저 사용 요청이 필요해요. <button type="button" class="bmini" data-req>드라이브 백업 사용 요청하기</button></span>
     <span class="hint">지금 동기화를 누르면 <b>이 기기의 새 기록은 올리고, 드라이브의 새 기록은 받아와서</b> 합쳐요. 기록한 기기에서 한 번, 보려는 기기에서 한 번 누르면 돼요. 같은 항목을 두 기기에서 고쳤다면 나중에 고친 쪽이 남아요.</span></div>
   <div class="acts"><button type="submit" class="btn ghost">닫기</button></div>
 </form></dialog>
@@ -1385,9 +1386,9 @@ document.addEventListener("click",e=>{if(!e.target.closest("[data-req]"))return;
 $("#reqCancel").onclick=()=>$("#reqdlg").close();
 $("#reqform").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,b=$("#reqSend");if(!window.syncRequest){$("#reqMsg").textContent="지금은 신청할 수 없어요";return}
   b.disabled=true;$("#reqMsg").textContent="보내는 중…";
-  try{await syncRequest(f.name.value.trim(),f.email.value.trim(),f.memo.value.trim());f.reset();$("#reqMsg").textContent="";$("#reqdlg").close();toast("신청했어요! 등록되면 ☁ 동기화를 켤 수 있어요")}
+  try{await syncRequest(f.name.value.trim(),f.email.value.trim(),f.memo.value.trim());f.reset();$("#reqMsg").textContent="";$("#reqdlg").close();toast("요청을 보냈어요! 등록되면 ☁ 동기화를 켤 수 있어요")}
   catch(err){b.disabled=false;$("#reqMsg").textContent="보내지 못했어요. 메일 주소를 확인하고 다시 눌러 주세요"}});
-$("#setBtn").onclick=()=>{$("#setMsg").textContent="";$("#tabChk").innerHTML=[...$("#tabs").querySelectorAll("button")].map(b=>`<label><input type="checkbox" value="${b.dataset.v}" ${tabsOff.includes(b.dataset.v)?"":"checked"}>${esc(b.textContent)}</label>`).join("");$("#setdlg").showModal()};
+$("#setBtn").onclick=()=>{$("#setMsg").textContent="";if(window.reqAdminRender)reqAdminRender();$("#tabChk").innerHTML=[...$("#tabs").querySelectorAll("button")].map(b=>`<label><input type="checkbox" value="${b.dataset.v}" ${tabsOff.includes(b.dataset.v)?"":"checked"}>${esc(b.textContent)}</label>`).join("");$("#setdlg").showModal()};
 $("#tabChk").addEventListener("change",e=>{const boxes=[...$("#tabChk").querySelectorAll("input")];if(!boxes.some(x=>x.checked)){e.target.checked=true;$("#setMsg").textContent="탭은 하나 이상 켜 둬야 해요";return}
   $("#setMsg").textContent="";applyTabs(boxes.filter(x=>!x.checked).map(x=>x.value),true)});
 render();renderHome();
