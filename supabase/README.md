@@ -11,3 +11,4 @@
 - 설정: schema.sql 을 SQL Editor에서 한 번 실행.
 - 좋아요(V2): 로그인 없이 누구나 여러 번 누를 수 있음(add_like). posts.like_count 에 숫자, like_log 에 기록(로그인한 사람이면 누군지, 아니면 빈칸). like_log 는 앱에서 못 읽고 대시보드에서만 볼 수 있음. 기존 프로젝트는 likes-v2.sql 만 한 번 실행.
 - 친구(V2): 6자리 친구 코드(profiles.friend_code, 본인만 my_friend_code 로 조회)로 신청(friend_request_by_code). 상대가 먼저 신청했으면 바로 수락. 기존 프로젝트는 friends-v2.sql 만 한 번 실행.
+- 동기화 신청: sync_requests 에 누구나 이름·메일을 남길 수 있고(insert만), admins 에 등록된 사람만 읽기·처리. 관리자 메일은 저장소에 적지 않고 SQL Editor에서 직접 등록.

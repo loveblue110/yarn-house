@@ -5,7 +5,7 @@
   const $=s=>document.querySelector(s);
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const VIS={private:"나만 보기",friends:"친구 공개",public:"전체 공개"};
-  let sb=null,me=null,myName="",loading=null,tab="feed",room=null,openC=new Set();
+  let sb=null,me=null,myName="",isAdmin=false,reqN=0,loading=null,tab="feed",room=null,openC=new Set();
   const toast=t=>window.appToast?window.appToast(t):console.log(t);
   const ago=t=>{const s=(Date.now()-new Date(t).getTime())/1000;if(s<60)return"방금";if(s<3600)return Math.floor(s/60)+"분 전";if(s<86400)return Math.floor(s/3600)+"시간 전";const d=new Date(t);return`${d.getMonth()+1}월 ${d.getDate()}일`};
   const roomLink=code=>location.origin+location.pathname+"#room-"+code;
@@ -21,6 +21,7 @@
     return loading}
   async function afterLogin(){if(!me)return;myName=(me.user_metadata&&(me.user_metadata.name||me.user_metadata.full_name))||"나";
     try{const{data}=await sb.from("profiles").select("name").eq("id",me.id);if(data&&data[0]&&data[0].name)myName=data[0].name}catch(e){}
+    try{const{data}=await sb.rpc("is_admin");isAdmin=!!data}catch(e){isAdmin=false}if(isAdmin)await countReq();
     const pend=localStorage.getItem("bragRoom");if(pend){try{await sb.rpc("claim_room",{p_code:pend})}catch(e){}localStorage.removeItem("bragRoom")}}
   function login(){const code=room&&room.code;if(code)localStorage.setItem("bragRoom",code);
     sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname+(code?"#room-"+code:"#brag")}})}
@@ -42,6 +43,11 @@
     return{owner:posts[0]&&posts[0].owner,name:posts[0]&&posts[0].owner_name||"",posts}}
   async function friends(){const{data}=await sb.from("friendships").select("*");const rows=data||[];const nm=await names(rows.flatMap(r=>[r.requester,r.addressee]));
     return rows.map(r=>{const other=r.requester===me.id?r.addressee:r.requester;return{...r,other,other_name:(nm[other]||{}).name||"이름 없음",incoming:r.addressee===me.id}})}
+
+  // ---- 동기화 신청 (관리자만)
+  async function countReq(){try{const{count}=await sb.from("sync_requests").select("id",{count:"exact",head:true}).eq("done",false);reqN=count||0}catch(e){reqN=0}
+    const t=document.querySelector('#tabs [data-v="brag"]');if(t)t.dataset.badge=reqN?String(reqN):"";const g=$("#setBtn");if(g)g.dataset.badge=reqN?String(reqN):""}
+  async function reqList(){const{data,error}=await sb.from("sync_requests").select("*").order("done").order("created_at",{ascending:false}).limit(100);if(error)throw error;return data||[]}
 
   // ---- render
   function postHtml(p,opt={}){const fr=opt.fr||curFr,mineP=me&&p.owner===me.id,nL=p.like_count||0;
@@ -65,7 +71,11 @@
         box.innerHTML=`<div class="bbar"><span class="roomlogo"><img src="icon-192.png" alt="">My yarn List</span><h2>${esc(r.name||"")}님의 자랑방</h2>${fr}${me?"":`<button type="button" class="btn" data-act="login">구글로 로그인</button>`}<button type="button" class="btn ghost" data-act="leave">내 앱으로</button></div>
           ${r.owner?"":'<div class="empty"><h2>링크가 바뀌었거나 없는 자랑방이에요</h2></div>'}<div class="bgrid">${cache.map(p=>postHtml(p)).join("")}</div>`;return}
       if(!me){box.innerHTML='<div class="empty"><h2>친구들과 작품을 자랑해요</h2><p>구글로 로그인하면 작품 카드를 올리고, 친구 글에 좋아요와 댓글을 달 수 있어요.</p><button type="button" class="btn" data-act="login">구글로 로그인</button></div>';return}
-      const tabs=`<div class="chips bt"><button class="chip" data-tab="feed" aria-pressed="${tab==="feed"}">친구 소식</button><button class="chip" data-tab="mine" aria-pressed="${tab==="mine"}">내 자랑방</button><button class="chip" data-tab="friends" aria-pressed="${tab==="friends"}">친구</button><span class="bme"><b>${esc(myName)}</b> · <button type="button" class="bmini" data-act="rename">이름 바꾸기</button> <button type="button" class="bmini" data-act="logout">로그아웃</button></span></div>`;
+      const tabs=`<div class="chips bt"><button class="chip" data-tab="feed" aria-pressed="${tab==="feed"}">친구 소식</button><button class="chip" data-tab="mine" aria-pressed="${tab==="mine"}">내 자랑방</button><button class="chip" data-tab="friends" aria-pressed="${tab==="friends"}">친구</button>${isAdmin?`<button class="chip" data-tab="req" aria-pressed="${tab==="req"}">동기화 신청${reqN?` <b class="bdot">${reqN}</b>`:""}</button>`:""}<span class="bme"><b>${esc(myName)}</b> · <button type="button" class="bmini" data-act="rename">이름 바꾸기</button> <button type="button" class="bmini" data-act="logout">로그아웃</button></span></div>`;
+      if(tab==="req"&&isAdmin){const rs=await reqList();
+        box.innerHTML=tabs+`<section class="panel bfr"><h3>구글 드라이브 동기화 신청</h3><p class="hint">Google Cloud → OAuth 동의 화면 → 대상(테스트 사용자)에 메일을 추가한 뒤 "추가함"을 눌러 주세요. <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">테스트 사용자 화면 열기</a></p>
+          ${rs.map(r=>`<div class="brow breq${r.done?" done":""}" data-rid="${esc(r.id)}"><div><b>${esc(r.name)}</b> <span class="hint">${esc(ago(r.created_at))}</span><br><code>${esc(r.email)}</code>${r.memo?`<br><span class="hint">${esc(r.memo)}</span>`:""}</div>
+            <button type="button" class="bmini" data-act="rcopy" data-mail="${esc(r.email)}">메일 복사</button>${r.done?'<span class="bchip">추가함</span>':`<button type="button" class="btn" data-act="rdone">추가함</button>`}<button type="button" class="bmini" data-act="rdel">지우기</button></div>`).join("")||'<div class="hint">아직 신청이 없어요</div>'}</section>`;return}
       if(tab==="friends"){const fs=await friends();const inc=fs.filter(f=>f.status==="pending"&&f.incoming),out=fs.filter(f=>f.status==="pending"&&!f.incoming),ok=fs.filter(f=>f.status==="accepted");
         const{data:fcode}=await sb.rpc("my_friend_code");
         box.innerHTML=tabs+`<section class="panel blink bcode"><div><b>내 친구 코드</b><span class="hint">이 코드를 알려 주면 링크 없이도 친구 신청을 받을 수 있어요.</span></div><input readonly value="${esc(fcode||"")}" aria-label="내 친구 코드" class="fcode"><button type="button" class="btn" data-act="copy">코드 복사</button>
@@ -86,7 +96,11 @@
       if(a==="login")return login();
       if(a==="rename"){const sp=t.closest(".bme");sp.outerHTML=`<form class="bme bname" data-act="nsave"><input name="nm" maxlength="20" value="${esc(myName)}" aria-label="표시할 이름" required><button class="btn">저장</button><button type="button" class="bmini" data-act="ncancel">취소</button></form>`;const i=document.querySelector("#brag .bname input");i.focus();i.select();return}
       if(a==="ncancel"){render();return}
-      if(a==="logout"){await sb.auth.signOut();me=null;render();return}
+      if(a==="logout"){await sb.auth.signOut();me=null;isAdmin=false;reqN=0;render();return}
+      if(a==="rcopy"){try{await navigator.clipboard.writeText(t.dataset.mail);toast("메일을 복사했어요")}catch(_){toast(t.dataset.mail)}return}
+      if(a==="rdone"||a==="rdel"){const rid=t.closest("[data-rid]").dataset.rid;
+        if(a==="rdel"&&t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="정말 지울까요?";setTimeout(()=>{t.dataset.sure="";t.textContent="지우기"},3000);return}
+        const{error}=a==="rdone"?await sb.from("sync_requests").update({done:true}).eq("id",rid):await sb.from("sync_requests").delete().eq("id",rid);if(error)throw error;await countReq();render();return}
       if(a==="leave"){room=null;history.replaceState(null,"",location.pathname+location.search);document.body.classList.remove("roomonly");render();return}
       if(a==="zoom"&&window.appZoom)return window.appZoom(t.src,p&&p.title||"");
       if(a==="copy"){const inp=t.parentElement.querySelector("input");try{await navigator.clipboard.writeText(inp.value);toast(inp.classList.contains("fcode")?"친구 코드를 복사했어요":"링크를 복사했어요. 카톡으로 보내 보세요")}catch(_){inp.select();toast("링크를 길게 눌러 복사해 주세요")}return}
@@ -117,6 +131,9 @@
     const{error}=await sb.from("comments").insert({post_id:pid,user_id:me.id,body});if(error){toast("댓글을 달지 못했어요");return}await refresh(pid)});
 
   // ---- public API used by index.html
+  window.syncRequest=async(name,email,memo)=>{await load();const{error}=await sb.from("sync_requests").insert({name,email,memo:memo||""});if(error)throw error};
+  // 앱을 열 때, 예전에 로그인해 둔 적이 있으면 조용히 확인해서 관리자에게 새 신청을 알려 줘요
+  window.bragBoot=async()=>{try{if(!Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)))return;await load();if(isAdmin&&reqN)toast(`새 동기화 신청이 ${reqN}개 있어요 (자랑하기 → 동기화 신청)`)}catch(e){}};
   window.bragShow=()=>{const m=location.hash.match(/^#room-([0-9a-f]{6,40})$/i);room=m?{code:m[1]}:null;render()};
   window.bragWantsView=()=>/^#(room-|brag$|access_token=)/.test(location.hash)||/[?&]code=/.test(location.search);
   window.bragPost=async(blob,title,caption,vis)=>{await load();if(!me){login();return false}
