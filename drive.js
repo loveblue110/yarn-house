@@ -51,7 +51,7 @@
       status(`✓ ${when(lastT)}에 맞춤 · ${parts.length?parts.join(" · "):"바뀐 것 없음"}`);markBtn("ok")}
     catch(e){status(e.message||"동기화하지 못했어요");markBtn("err")}
     busy=false;if(dirty){clearTimeout(timer);timer=setTimeout(()=>sync(false),3000)}}
-  function markBtn(st){const b=$("#drvBtn");if(!b)return;b.classList.toggle("hidden",!on());b.dataset.st=st;const n=st==="busy"||st==="err"?0:pending();b.classList.toggle("pend",n>0);b.textContent=st==="busy"?"☁ 동기화 중…":st==="err"?"☁ 오류":n?`☁ 올릴 기록 ${n}`:"☁ 동기화";b.title=n?`올릴 기록 ${n}개`:lastT?when(lastT)+"에 맞춤":"구글 드라이브 동기화"}
+  function markBtn(st){const b=$("#drvBtn");if(!b)return;b.classList.toggle("hidden",!on());b.dataset.st=st;const n=st==="busy"||st==="err"?0:pending();b.classList.toggle("pend",n>0);b.textContent=st==="busy"?"☁ 맞추는 중":st==="err"?"☁ 오류":n?`☁ 올릴 ${n}개`:"☁ 동기화";b.title=n?`올릴 기록 ${n}개`:lastT?when(lastT)+"에 맞춤":"구글 드라이브 동기화"}
   function disconnect(){try{if(token&&window.google)google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null;localStorage.removeItem("yarnDriveTok");localStorage.removeItem("yarnDrive");status("연결을 끊었어요. 이 기기의 데이터는 그대로 있어요.");markBtn("off");drawBox()}
   function drawBox(keep){const box=$("#drvBox");if(!box)return;box.classList.remove("hidden");
     $("#drvGo").textContent=on()?"지금 동기화":"구글로 로그인하고 동기화 켜기";$("#drvOff").classList.toggle("hidden",!on());
