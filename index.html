@@ -333,6 +333,11 @@ form.ed h2{grid-column:1/-1;margin:0;font-size:28px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:20;box-shadow:0 8px 20px rgba(0,0,0,.25);max-width:92vw}
 .toast button{background:var(--acc);color:var(--accInk);border:0;border-radius:8px;padding:8px 12px;font-weight:700}
 .hidden{display:none!important}
+.mandlg{width:min(720px,94vw);max-height:88vh;padding:0}.mandlg .man{padding:20px 22px;max-height:88vh;overflow-y:auto;box-sizing:border-box;line-height:1.65}
+.manhead{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-20px;background:var(--bg);padding:6px 0;z-index:1}.manhead h2{margin:0;font:700 22px var(--hf)}
+.man details{border:1.5px solid var(--line);border-radius:12px;margin:10px 0;background:var(--card)}.man summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:16px;list-style-position:inside}
+.man details[open] summary{border-bottom:1px dashed var(--line)}.man details>*:not(summary){margin-left:14px;margin-right:14px}.man h4{margin:14px 14px 4px;font-size:14.5px}.man ul{margin:4px 14px 12px;padding-left:20px;font-size:14px}.man li{margin:3px 0}
+html[data-skin=simple] .man details{border-radius:6px;border-width:1px}
 html:root .skins button.setbtn{width:28px;padding:0;font-size:15px;margin:0 0 0 6px}html:root[data-skin=simple] .skins button.setbtn{width:26px;font-size:14px;color:#fff;background:transparent;border-color:rgba(255,255,255,.25)}
 .tabchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
 .tabchk label{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);cursor:pointer;font-weight:600}
@@ -562,6 +567,91 @@ html[data-skin=simple] .tabchk label{border-radius:6px;border-width:1px}
 </dialog>
 <datalist id="hmats"><option value="알루미늄"><option value="그립형 (손잡이)"><option value="대나무"><option value="스틸 (레이스용)"><option value="플라스틱"><option value="나무"></datalist>
 <datalist id="hbrands"></datalist>
+<dialog id="mandlg" class="mandlg"><form method="dialog" class="man">
+  <div class="manhead"><h2>My yarn List 사용 설명서</h2><button type="submit" class="bmini" aria-label="닫기">닫기 ✕</button></div>
+  <p class="hint">궁금한 항목을 눌러 펼쳐 보세요.</p>
+
+  <details open><summary>💾 내 기록은 어디에 저장되나요?</summary>
+    <h4>1) 기본: 이 기기 안에만 저장</h4>
+    <ul><li>실, 작품, 작업 기록, 사진은 모두 <b>지금 쓰는 기기의 브라우저 안</b>에 저장돼요. 서버로 보내지 않아요.</li>
+      <li>인터넷이 없어도 쓸 수 있어요.</li>
+      <li>대신 <b>다른 기기에서는 보이지 않아요.</b> 휴대폰에서 적은 기록은 PC에 나타나지 않아요.</li>
+      <li>브라우저의 "사이트 데이터 삭제"를 하거나 앱을 지우면 기록도 사라져요. 가끔 백업 파일로 내보내 두세요.</li></ul>
+    <h4>2) 구글 드라이브 동기화를 켜면</h4>
+    <ul><li>내 구글 드라이브의 <b>숨김 앱 폴더</b>에 기록과 사진이 저장돼요. 이 앱은 그 폴더만 볼 수 있고, 드라이브의 다른 파일은 볼 수 없어요.</li>
+      <li>휴대폰과 PC에서 같은 구글 계정으로 켜 두면 서로 맞춰져요.</li>
+      <li><b>자동으로 맞춰요.</b> 기록을 바꾸면 몇 초 뒤 올라가고, 앱을 열거나 다시 돌아오면 다른 기기의 새 기록을 받아와요. 열어 둔 동안에는 5분마다 맞춰요.</li>
+      <li>위쪽 ☁ 버튼에 "올릴 기록 N"이 보이면 아직 안 올라간 기록이 있다는 뜻이에요. 누르면 바로 맞춰요.</li>
+      <li>구글 로그인은 1시간마다 끝나요. 그 뒤 화면을 한 번 누르면 조용히 다시 연결해요 (구글 창이 잠깐 떴다 닫힐 수 있어요).</li>
+      <li>같은 항목을 두 기기에서 고쳤다면 <b>나중에 고친 쪽</b>이 남아요.</li>
+      <li>지금은 등록된 구글 계정만 쓸 수 있어요. ⚙ 설정의 "드라이브 백업 사용 요청하기"로 신청해 주세요.</li>
+      <li>켜는 곳: 위쪽 <b>백업</b> → 구글 드라이브 동기화 → "구글로 로그인하고 동기화 켜기"</li></ul>
+    <h4>3) 백업 파일</h4>
+    <ul><li><b>백업</b> → 내보내기: 사진까지 담긴 파일 하나(.json)를 받아요.</li>
+      <li>불러오기: 이 기기의 데이터가 <b>파일 내용으로 바뀌어요.</b> 지금 기록이 없어질 수 있으니 조심하세요.</li></ul>
+    <h4>4) 자랑하기에 올린 카드</h4>
+    <ul><li>자랑하기에 <b>직접 올린 카드 그림과 글만</b> 서버에 저장돼요. 실 목록이나 작업 기록은 올라가지 않아요.</li></ul>
+  </details>
+
+  <details><summary>🧶 실 목록</summary>
+    <ul><li><b>+ 실 추가</b>로 실을 등록해요. 브랜드, 제품, 색, 보유량(볼·콘), 한 볼 무게(g), 한 볼 가격을 적을 수 있어요.</li>
+      <li>카드의 <b>+ / −</b> 버튼으로 보유량을 직접 늘리고 줄일 수 있어요.</li>
+      <li>실을 고칠 때 <b>구매 기록</b>을 더하면 그만큼 보유량에 더해져요.</li>
+      <li>홈의 "얼마 안 남은 실"에 <b>1볼 이하</b>로 남은 실이 모여요.</li>
+      <li>작품에 쓰인 실이면 실 정보 안에 어느 작품에 얼마나 썼는지 보여요.</li></ul>
+    <h4>위시리스트</h4>
+    <ul><li>실 목록 위의 <b>위시리스트</b>에 사고 싶은 실을 따로 적어 둘 수 있어요.</li>
+      <li>실제로 샀으면 <b>구매함</b>을 누르세요. 실 목록에 자동으로 추가돼요.</li>
+      <li>같은 제품, 같은 색번호의 실이 이미 있으면 새로 만들지 않고 그 실에 구매 기록을 더해요.</li></ul>
+  </details>
+
+  <details><summary>🧣 작품 · 재고 자동 계산 · 재료비</summary>
+    <h4>쓴 실을 넣으면 보유량에서 자동으로 빠져요</h4>
+    <ul><li>작품에 쓴 실과 양(볼 또는 g)을 넣고 저장하면, 실 목록의 보유량에서 <b>그만큼 자동으로 빠져요.</b></li>
+      <li>나중에 쓴 양을 고치면 <b>달라진 만큼만</b> 다시 맞춰요.</li>
+      <li>작품을 지우면 썼던 실이 <b>보유량으로 돌아가요.</b></li>
+      <li>g으로 적으면 실의 "한 볼 무게"로 볼 수를 계산해요. 한 볼 무게가 없으면 보유량에서 빼지 못하니 실 정보에 적어 주세요.</li>
+      <li>남은 양보다 많이 쓰면 보유량을 0으로 맞추고 알려 드려요.</li>
+      <li>부자재(단추, 솜 등)도 똑같이 자동으로 빠지고 돌아와요.</li></ul>
+    <h4>재료비는 자동으로 계산돼요</h4>
+    <ul><li>재료비 = <b>실 (쓴 볼 수 × 한 볼 가격)</b> + <b>부자재 (쓴 수량 × 가격)</b></li>
+      <li>가격은 실 목록·부자재에 적은 가격을 써요. 가격이 없는 재료는 계산에서 빠지고, "가격이 없어서 빠진 것"으로 알려 드려요.</li></ul>
+    <h4>그 밖에</h4>
+    <ul><li>도안 이름, 도안 링크, 도안 사진을 함께 저장할 수 있어요.</li>
+      <li>작품 고치기 → <b>📤 카드 공유</b>로 예쁜 작품 카드를 만들어 저장하거나, 복사해서 카톡에 붙여 넣거나, 자랑하기에 올릴 수 있어요.</li>
+      <li>실 목록과 작품 목록의 <b>카드 표시</b> 버튼으로 카드에 보일 항목을 고를 수 있어요.</li></ul>
+  </details>
+
+  <details><summary>🪝 코바늘 · 부자재</summary>
+    <ul><li>가지고 있는 코바늘과 부자재를 사진과 함께 정리할 수 있어요.</li>
+      <li>부자재에 가격과 수량을 적어 두면 작품의 재료비와 재고 계산에 쓰여요.</li></ul>
+  </details>
+
+  <details><summary>⏱ 작업기록 (타이머 · 단 수)</summary>
+    <ul><li>작품을 고르고 <b>시작</b>을 누르면 시간을 재요. <b>일시정지</b>한 시간은 빼고, <b>정지</b>하면 그날 기록에 쌓여요.</li>
+      <li>앱을 닫아도 타이머는 계속 이어져요.</li>
+      <li>정지를 깜빡해서 3시간 넘게 재고 있었다면, 정지할 때 실제로 끝낸 시각을 고를 수 있어요.</li>
+      <li>달력 아래의 기록을 누르면 시작·끝 시각이나 뜬 시간을 고치거나 지울 수 있어요.</li>
+      <li><b>단 수 카운터</b>는 작품마다 따로 기억해요.</li>
+      <li>아직 등록하지 않은 작품이면 <b>+ 작품 등록하기</b>로 바로 만들 수 있어요. 작품 목록에도 같이 들어가요.</li></ul>
+  </details>
+
+  <details><summary>♡ 자랑하기</summary>
+    <ul><li>구글로 로그인하면 작품 카드를 올리고 좋아요·댓글을 주고받을 수 있어요.</li>
+      <li>글마다 공개 범위를 골라요: <b>나만 보기 / 친구 공개 / 전체 공개</b></li>
+      <li><b>내 자랑방 링크</b>를 받은 사람은 로그인 없이도 친구 공개 글을 볼 수 있어요. "링크 새로 만들기"를 누르면 예전 링크는 막혀요.</li>
+      <li>좋아요는 로그인 없이 누구나, 여러 번 누를 수 있어요. 댓글은 로그인해야 달 수 있어요.</li>
+      <li><b>친구 맺기</b>: 친구 탭의 6자리 친구 코드를 알려 주거나, 전체 공개 글의 "+ 친구 신청"을 누르세요. 친구가 되면 친구 공개 글이 "친구 소식"에 보여요.</li>
+      <li>내 이름 옆 "이름 바꾸기"로 보일 이름을 정할 수 있어요.</li></ul>
+  </details>
+
+  <details><summary>⚙ 설정</summary>
+    <ul><li><b>스킨</b>: 핑크, 연두, 심플 모드 중에서 골라요.</li>
+      <li><b>보여줄 탭</b>: 안 쓰는 탭은 꺼 둘 수 있어요. 탭을 꺼도 기록은 지워지지 않아요.</li>
+      <li>스킨과 탭 설정은 드라이브 동기화를 켜면 다른 기기에도 같이 적용돼요.</li></ul>
+  </details>
+  <div class="acts"><button type="submit" class="btn">닫기</button></div>
+</form></dialog>
 <dialog id="reqdlg" style="width:min(440px,94vw)"><form class="ed" id="reqform" style="grid-template-columns:minmax(0,1fr)">
   <h2>드라이브 백업 사용 요청</h2>
   <p class="hint" style="margin:0">구글 드라이브 동기화는 등록된 구글 계정만 쓸 수 있어요. 이름과 구글 메일을 남겨 주시면 관리자가 등록한 뒤 쓸 수 있어요. (자랑하기의 친구 신청과는 달라요)</p>
@@ -577,6 +667,9 @@ html[data-skin=simple] .tabchk label{border-radius:6px;border-width:1px}
   <div class="f full">보여줄 탭
     <div class="tabchk" id="tabChk"></div>
     <span class="hint">탭을 꺼도 그 안의 기록은 지워지지 않아요. 다시 켜면 그대로 보여요.</span></div>
+  <div class="f full">사용 설명서
+    <span class="hint">데이터가 어디에 저장되는지, 재고와 재료비가 어떻게 계산되는지 쉽게 정리했어요.</span>
+    <div class="row"><button type="button" class="btn" id="manBtn">📖 매뉴얼 보기</button></div></div>
   <div class="f full">구글 드라이브 동기화
     <span class="hint">다른 기기와 기록을 맞추려면 구글 드라이브 동기화를 써요. 처음 쓰는 분은 사용 요청을 보내 주시면 등록해 드려요.</span>
     <div class="row"><button type="button" class="btn ghost" data-req>드라이브 백업 사용 요청하기</button></div></div>
@@ -1383,6 +1476,7 @@ function applyTabs(off,save){const all=[...$("#tabs").querySelectorAll("button")
   if(save&&db&&canWrite)db.doc("settings/tabs").set({off}).catch(()=>{})}
 applyTabs(tabsOff);
 document.addEventListener("click",e=>{if(!e.target.closest("[data-req]"))return;$("#reqMsg").textContent="";$("#reqSend").disabled=false;$("#reqdlg").showModal()});
+$("#manBtn").onclick=()=>{$("#mandlg").querySelectorAll("details").forEach((d,i)=>d.open=i===0);$("#mandlg").showModal();$("#mandlg form").scrollTop=0};
 $("#reqCancel").onclick=()=>$("#reqdlg").close();
 $("#reqform").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,b=$("#reqSend");if(!window.syncRequest){$("#reqMsg").textContent="지금은 신청할 수 없어요";return}
   b.disabled=true;$("#reqMsg").textContent="보내는 중…";
