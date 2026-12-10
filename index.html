@@ -1372,7 +1372,7 @@ function setSkin(k,save){if(!["pink","simple","green"].includes(k))k="pink";docu
   try{localStorage.setItem("yarnSkin",k)}catch(e){}
   if(save&&db&&canWrite)db.doc("settings/skin").set({skin:k}).catch(()=>{})}
 try{setSkin(localStorage.getItem("yarnSkin")||"pink")}catch(e){setSkin("pink")}
-$("#skins").addEventListener("click",e=>{const b=e.target.closest("[data-skin]");if(b)setSkin(b.dataset.skin,true)});
+$("#skins").addEventListener("click",e=>{const b=e.target.closest("button[data-skin]");if(b&&b.dataset.skin!==document.documentElement.dataset.skin)setSkin(b.dataset.skin,true)});
 // 탭 보이기/숨기기 (데이터는 그대로, 화면에서만 숨김)
 let tabsOff=[];try{tabsOff=JSON.parse(localStorage.getItem("yarnTabsOff")||"[]")}catch(e){}
 function applyTabs(off,save){const all=[...$("#tabs").querySelectorAll("button")].map(b=>b.dataset.v);off=(Array.isArray(off)?off:[]).filter(v=>all.includes(v));
