@@ -6,6 +6,9 @@
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const VIS={private:"나만 보기",friends:"친구 공개",public:"전체 공개"};
   let sb=null,me=null,myName="",isAdmin=false,reqN=0,loading=null,tab="feed",room=null,openC=new Set();
+  // 지우거나 끊는 버튼은 한 번 더 눌러야 실행돼요 (3초 안에)
+  function sure(t,ask){if(t.dataset.sure==="1")return true;const orig=t.textContent;t.dataset.sure="1";t.textContent=ask;t.classList.add("bsure");
+    setTimeout(()=>{if(t.isConnected){t.dataset.sure="";t.textContent=orig;t.classList.remove("bsure")}},3000);return false}
   const toast=t=>window.appToast?window.appToast(t):console.log(t);
   const ago=t=>{const s=(Date.now()-new Date(t).getTime())/1000;if(s<60)return"방금";if(s<3600)return Math.floor(s/60)+"분 전";if(s<86400)return Math.floor(s/3600)+"시간 전";const d=new Date(t);return`${d.getMonth()+1}월 ${d.getDate()}일`};
   const roomLink=code=>location.origin+location.pathname+"#room-"+code;
@@ -102,12 +105,12 @@
         if(typeof n==="number"&&n>=p.like_count){p.like_count=n;b.querySelector("b").textContent=n}return}
       if(!me&&["cadd","freq"].includes(a)){toast("구글로 로그인하면 할 수 있어요");return login()}
       if(a==="cm"){openC.has(pid)?openC.delete(pid):openC.add(pid);if(p&&!p.comments&&room){const{data}=await sb.rpc("room_comments",{p_code:room.code,pid});p.comments=data||[]}redraw(pid);return}
-      if(a==="cdel"){await sb.from("comments").delete().eq("id",t.dataset.cid);await refresh(pid);return}
-      if(a==="del"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="정말 삭제?";setTimeout(()=>{t.dataset.sure="";t.textContent="삭제"},3000);return}
+      if(a==="cdel"){if(!sure(t,"지울까요?"))return;await sb.from("comments").delete().eq("id",t.dataset.cid);await refresh(pid);return}
+      if(a==="del"){if(!sure(t,"정말 삭제?"))return;
         await sb.from("posts").delete().eq("id",pid);await sb.storage.from("cards").remove([p.image_path]);toast("자랑을 지웠어요");render();return}
       if(a==="freq"){await sb.from("friendships").insert({requester:me.id,addressee:t.dataset.uid});toast("친구 신청을 보냈어요");render();return}
       if(a==="facc"){await sb.from("friendships").update({status:"accepted"}).eq("requester",t.dataset.uid).eq("addressee",me.id);toast("친구가 됐어요");render();return}
-      if(a==="fdel"){const u=t.dataset.uid;await sb.from("friendships").delete().or(`and(requester.eq.${me.id},addressee.eq.${u}),and(requester.eq.${u},addressee.eq.${me.id})`);render();return}
+      if(a==="fdel"){const lb=t.textContent.trim();if(!sure(t,lb==="친구 끊기"?"정말 끊을까요?":lb==="거절"?"정말 거절할까요?":"정말 취소할까요?"))return;const u=t.dataset.uid;await sb.from("friendships").delete().or(`and(requester.eq.${me.id},addressee.eq.${u}),and(requester.eq.${u},addressee.eq.${me.id})`);render();return}
     }catch(err){toast("하지 못했어요: "+(err.message||err))}}
   async function refresh(pid){const p=cache.find(x=>x.id===pid);if(!p)return;const[d]=await decorate([p]);Object.assign(p,d);redraw(pid)}
   function redraw(pid){const el=document.querySelector(`#brag [data-pid="${CSS.escape(pid)}"]`),p=cache.find(x=>x.id===pid);if(el&&p)el.outerHTML=postHtml(p)}
@@ -133,7 +136,7 @@
       if(a==="rgo"){const w=window.open("https://console.cloud.google.com/auth/audience","_blank","noopener");try{await navigator.clipboard.writeText(t.dataset.mail);toast("메일을 복사했어요. 열린 화면에서 '사용자 추가'를 누르고 붙여넣어 주세요")}catch(_){toast(t.dataset.mail)}return}
       if(a==="rcopy"){try{await navigator.clipboard.writeText(t.dataset.mail);toast("메일을 복사했어요")}catch(_){toast(t.dataset.mail)}return}
       if(a==="rdone"||a==="rdel"){const rid=t.closest("[data-rid]").dataset.rid;
-        if(a==="rdel"&&t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="정말 지울까요?";setTimeout(()=>{t.dataset.sure="";t.textContent="지우기"},3000);return}
+        if(a==="rdel"&&!sure(t,"정말 지울까요?"))return;
         const{error}=a==="rdone"?await sb.from("sync_requests").update({done:true}).eq("id",rid):await sb.from("sync_requests").delete().eq("id",rid);if(error)throw error;await countReq();await window.reqAdminRender();return}
     }catch(err){toast("하지 못했어요: "+(err.message||err))}});
   // ---- public API used by index.html
