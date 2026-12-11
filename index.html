@@ -648,7 +648,7 @@ html[data-skin=simple] .tabchk label{border-radius:6px;border-width:1px}
   <details><summary>⚙ 설정</summary>
     <ul><li><b>스킨</b>: 핑크, 연두, 심플 모드 중에서 골라요.</li>
       <li><b>보여줄 탭</b>: 안 쓰는 탭은 꺼 둘 수 있어요. 탭을 꺼도 기록은 지워지지 않아요.</li>
-      <li>스킨과 탭 설정은 드라이브 동기화를 켜면 다른 기기에도 같이 적용돼요.</li></ul>
+      <li><b>스킨은 기기마다 따로</b> 기억해요. PC는 심플 모드, 휴대폰은 핑크처럼 쓸 수 있어요.</li><li>탭 설정은 드라이브 동기화를 켜면 다른 기기에도 같이 적용돼요.</li></ul>
   </details>
   <div class="acts"><button type="submit" class="btn">닫기</button></div>
 </form></dialog>
@@ -1464,7 +1464,7 @@ document.body.dataset.v="home";erpBar();
 function setSkin(k,save){if(!["pink","simple","green"].includes(k))k="pink";document.documentElement.dataset.skin=k;
   $("#skins").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.skin===k));
   try{localStorage.setItem("yarnSkin",k)}catch(e){}
-  if(save&&db&&canWrite)db.doc("settings/skin").set({skin:k}).catch(()=>{})}
+  /* 스킨은 기기마다 따로: 이 기기(localStorage)에만 저장하고 드라이브로 보내지 않아요 */}
 try{setSkin(localStorage.getItem("yarnSkin")||"pink")}catch(e){setSkin("pink")}
 $("#skins").addEventListener("click",e=>{const b=e.target.closest("button[data-skin]");if(b&&b.dataset.skin!==document.documentElement.dataset.skin)setSkin(b.dataset.skin,true)});
 // 탭 보이기/숨기기 (데이터는 그대로, 화면에서만 숨김)
@@ -1499,7 +1499,6 @@ render();renderHome();
   col.onSnapshot(snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);note("")}
     items=snap.docs.map(d=>({...d.data(),id:d.id}));render();renderProj();renderHooks();renderHome()},
     err=>{clearTimeout(timer);note("저장소 연결이 끊겼어요. 페이지를 다시 열어 주세요.")});
-  db.doc("settings/skin").onSnapshot(d=>{if(d.exists&&d.data().skin)setSkin(d.data().skin)},()=>{});
   db.doc("settings/tabs").onSnapshot(d=>{if(d.exists&&Array.isArray(d.data().off))applyTabs(d.data().off)},()=>{});
   db.doc("settings/card").onSnapshot(d=>{if(d.exists){cs={...cs,...d.data()};render();renderProj()}},()=>{});
   pcol=db.collection("projects");
