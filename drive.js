@@ -50,8 +50,13 @@
       const parts=[sent?`${sent}개 올림`:"",got?`${got}개 받아옴`:"",up||down?`사진 올림 ${up} · 받아옴 ${down}`:""].filter(Boolean);
       status(`✓ ${when(lastT)}에 맞춤 · ${parts.length?parts.join(" · "):"바뀐 것 없음"}`);markBtn("ok")}
     catch(e){status(e.message||"동기화하지 못했어요");markBtn("err")}
-    busy=false;if(dirty){clearTimeout(timer);timer=setTimeout(()=>sync(false),3000)}}
-  function markBtn(st){const b=$("#drvBtn");if(!b)return;b.classList.toggle("hidden",!on());b.dataset.st=st;const n=st==="busy"||st==="err"?0:pending();b.classList.toggle("pend",n>0);b.textContent=st==="busy"?"☁ 맞추는 중":st==="err"?"☁ 오류":n?`☁ 올릴 ${n}개`:"☁ 동기화";b.title=n?`올릴 기록 ${n}개`:lastT?when(lastT)+"에 맞춤":"구글 드라이브 동기화"}
+    busy=false;drawBar();if(dirty){clearTimeout(timer);timer=setTimeout(()=>sync(false),3000)}}
+  // 로그인이 끝나 자동 동기화가 멈췄을 때 눈에 띄게 알려 주는 띠 (누르면 다시 연결)
+  function drawBar(){let bar=$("#drvBar");const need=on()&&!live()&&!busy&&cfg.googleClientId&&(pending()>0||Date.now()-lastT>600000);
+    if(!need){if(bar)bar.remove();return}
+    if(!bar){bar=document.createElement("button");bar.type="button";bar.id="drvBar";bar.onclick=()=>{lastAuthTry=Date.now();sync(true)};document.body.append(bar)}
+    const n=pending();bar.innerHTML=n?`☁ 기록 ${n}개가 아직 안 올라갔어요 · <b>눌러서 다시 연결</b>`:`☁ 드라이브 연결이 쉬는 중이에요 · <b>눌러서 새 기록 받기</b>`}
+  function markBtn(st){drawBar();const b=$("#drvBtn");if(!b)return;b.classList.toggle("hidden",!on());b.dataset.st=st;const n=st==="busy"||st==="err"?0:pending();b.classList.toggle("pend",n>0);b.textContent=st==="busy"?"☁ 맞추는 중":st==="err"?"☁ 오류":n?`☁ 올릴 ${n}개`:"☁ 동기화";b.title=n?`올릴 기록 ${n}개`:lastT?when(lastT)+"에 맞춤":"구글 드라이브 동기화"}
   function disconnect(){try{if(token&&window.google)google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null;localStorage.removeItem("yarnDriveTok");localStorage.removeItem("yarnDrive");status("연결을 끊었어요. 이 기기의 데이터는 그대로 있어요.");markBtn("off");drawBox()}
   function drawBox(keep){const box=$("#drvBox");if(!box)return;box.classList.remove("hidden");
     $("#drvGo").textContent=on()?"지금 동기화":"구글로 로그인하고 동기화 켜기";$("#drvOff").classList.toggle("hidden",!on());
@@ -67,6 +72,7 @@
     document.addEventListener("visibilitychange",()=>{if(!on()||!live())return;if(document.hidden){if(pending()){clearTimeout(timer);sync(false)}}else sync(false)});
     addEventListener("pagehide",()=>{if(on()&&live()&&pending()&&!busy){clearTimeout(timer);sync(false)}});
     setInterval(()=>{if(on()&&live()&&!document.hidden&&!busy)sync(false)},300000);
+    setInterval(drawBar,60000);
     // 구글 로그인(1시간)이 끝나면: 다음에 화면을 누를 때 조용히 다시 연결 (이미 허락한 계정이면 창이 잠깐 떴다 닫혀요)
     if(on())loadGis().catch(()=>{});
     document.addEventListener("click",e=>{if(!on()||busy||live()||!cfg.googleClientId)return;if(e.target.closest("#drvBtn,#drvGo,#drvOff"))return;
