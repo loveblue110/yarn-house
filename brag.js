@@ -11,6 +11,8 @@
     setTimeout(()=>{if(t.isConnected){t.dataset.sure="";t.textContent=orig;t.classList.remove("bsure")}},3000);return false}
   const toast=t=>window.appToast?window.appToast(t):console.log(t);
   const ago=t=>{const s=(Date.now()-new Date(t).getTime())/1000;if(s<60)return"방금";if(s<3600)return Math.floor(s/60)+"분 전";if(s<86400)return Math.floor(s/3600)+"시간 전";const d=new Date(t);return`${d.getMonth()+1}월 ${d.getDate()}일`};
+  // 구글 테스트 사용자 화면: OAuth 앱이 있는 프로젝트로 바로 열기 (config 의 googleProjectId, 없으면 클라이언트 ID 앞 숫자 = 프로젝트 번호)
+  const audUrl=()=>"https://console.cloud.google.com/auth/audience?project="+encodeURIComponent(cfg.googleProjectId||String(cfg.googleClientId||"").split("-")[0]);
   const roomLink=code=>location.origin+location.pathname+"#room-"+code;
 
   function load(){if(sb)return Promise.resolve(sb);if(loading)return loading;
@@ -128,12 +130,12 @@
 
   window.reqAdminRender=async()=>{const box=$("#reqAdmin");if(!box)return;const off=()=>box.classList.add("hidden");
     try{if(!sb){if(!Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)))return off();await load()}if(!me||!isAdmin)return off();
-      const rs=await reqList();box.innerHTML=`<h3>드라이브 백업 사용 요청 (관리자)</h3><p class="hint">요청마다 "복사하고 테스트 사용자 열기"를 누르면 메일이 복사되고 구글 테스트 사용자 화면이 열려요. "+ Add users"(사용자 추가)에 붙여넣고 저장한 뒤 여기서 "추가함"을 눌러 주세요. <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">테스트 사용자 화면 열기</a></p>
+      const rs=await reqList();box.innerHTML=`<h3>드라이브 백업 사용 요청 (관리자)</h3><p class="hint">요청마다 "복사하고 테스트 사용자 열기"를 누르면 메일이 복사되고 구글 테스트 사용자 화면이 열려요. "+ Add users"(사용자 추가)에 붙여넣고 저장한 뒤 여기서 "추가함"을 눌러 주세요. <a href="${esc(audUrl())}" target="_blank" rel="noopener">테스트 사용자 화면 열기</a></p>
           ${rs.map(r=>`<div class="brow breq${r.done?" done":""}" data-rid="${esc(r.id)}"><div><b>${esc(r.name)}</b> <span class="hint">${esc(ago(r.created_at))}</span><br><code>${esc(r.email)}</code>${r.memo?`<br><span class="hint">${esc(r.memo)}</span>`:""}</div>
             <button type="button" class="bmini" data-act="rcopy" data-mail="${esc(r.email)}">메일 복사</button><button type="button" class="bmini" data-act="rgo" data-mail="${esc(r.email)}">복사하고 테스트 사용자 열기 ↗</button>${r.done?'<span class="bchip">추가함</span>':`<button type="button" class="btn" data-act="rdone">추가함</button>`}<button type="button" class="bmini" data-act="rdel">지우기</button></div>`).join("")||'<div class="hint">아직 신청이 없어요</div>'}`;box.classList.remove("hidden")}catch(e){}};
   document.addEventListener("click",async e=>{const t=e.target.closest("#reqAdmin [data-act]");if(!t)return;const a=t.dataset.act;
     try{
-      if(a==="rgo"){const w=window.open("https://console.cloud.google.com/auth/audience","_blank","noopener");try{await navigator.clipboard.writeText(t.dataset.mail);toast("메일을 복사했어요. 열린 화면에서 '사용자 추가'를 누르고 붙여넣어 주세요")}catch(_){toast(t.dataset.mail)}return}
+      if(a==="rgo"){const w=window.open(audUrl(),"_blank","noopener");try{await navigator.clipboard.writeText(t.dataset.mail);toast("메일을 복사했어요. 열린 화면에서 '사용자 추가'를 누르고 붙여넣어 주세요")}catch(_){toast(t.dataset.mail)}return}
       if(a==="rcopy"){try{await navigator.clipboard.writeText(t.dataset.mail);toast("메일을 복사했어요")}catch(_){toast(t.dataset.mail)}return}
       if(a==="rdone"||a==="rdel"){const rid=t.closest("[data-rid]").dataset.rid;
         if(a==="rdel"&&!sure(t,"정말 지울까요?"))return;
