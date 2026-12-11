@@ -1,6 +1,6 @@
 /* Offline support: app files load from the network first (so updates arrive right away)
    and fall back to the saved copy when offline. Fonts and icons come from the saved copy first. */
-const CACHE="myyarnlist-v2.0-8";
+const CACHE="myyarnlist-v2.0-9";
 const SHELL=["./","index.html","config.js","store.js","drive.js","brag.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
