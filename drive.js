@@ -54,7 +54,7 @@
   // 로그인이 끝나 자동 동기화가 멈췄을 때 눈에 띄게 알려 주는 띠 (누르면 다시 연결)
   function drawBar(){let bar=$("#drvBar");const need=on()&&!live()&&!busy&&cfg.googleClientId&&(pending()>0||Date.now()-lastT>600000);
     if(!need){if(bar)bar.remove();return}
-    if(!bar){bar=document.createElement("button");bar.type="button";bar.id="drvBar";bar.onclick=()=>{lastAuthTry=Date.now();sync(true)};document.body.append(bar)}
+    if(!bar){bar=document.createElement("button");bar.type="button";bar.id="drvBar";bar.onclick=()=>{lastAuthTry=Date.now();sync(true)};const m=document.querySelector("main");m?m.before(bar):document.body.prepend(bar)}
     const n=pending();bar.innerHTML=n?`☁ 기록 ${n}개가 아직 안 올라갔어요 · <b>눌러서 다시 연결</b>`:`☁ 드라이브 연결이 쉬는 중이에요 · <b>눌러서 새 기록 받기</b>`}
   function markBtn(st){drawBar();const b=$("#drvBtn");if(!b)return;b.classList.toggle("hidden",!on());b.dataset.st=st;const n=st==="busy"||st==="err"?0:pending();b.classList.toggle("pend",n>0);b.textContent=st==="busy"?"☁ 맞추는 중":st==="err"?"☁ 오류":n?`☁ 올릴 ${n}개`:"☁ 동기화";b.title=n?`올릴 기록 ${n}개`:lastT?when(lastT)+"에 맞춤":"구글 드라이브 동기화"}
   function disconnect(){try{if(token&&window.google)google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null;localStorage.removeItem("yarnDriveTok");localStorage.removeItem("yarnDrive");status("연결을 끊었어요. 이 기기의 데이터는 그대로 있어요.");markBtn("off");drawBox()}
