@@ -1340,7 +1340,7 @@ const dstr=t=>{const d=new Date(t);return`${d.getFullYear()}-${pad2(d.getMonth()
 const hm=t=>{const d=new Date(t);return`${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
 const clk=sec=>{sec=Math.max(0,Math.floor(sec));return`${pad2(Math.floor(sec/3600))}:${pad2(Math.floor(sec%3600/60))}:${pad2(sec%60)}`};
 const dur=sec=>{const m=Math.round(sec/60);if(m<1)return sec>0?"1분 미만":"0분";const h=Math.floor(m/60),r=m%60;return(h?h+"시간":"")+(h&&r?" ":"")+(r?r+"분":"")};
-const durS=sec=>{const m=Math.round(sec/60);return m<60?m+"분":Math.floor(m/60)+":"+pad2(m%60)};
+const durS=sec=>{const m=Math.max(1,Math.round(sec/60));return Math.floor(m/60)+":"+pad2(m%60)};
 const tEl=()=>tm.acc+(tm.state==="run"?(Date.now()-tm.from)/1000:0);
 const projName=id=>{const p=projs.find(x=>x.id===id);return p?p.name||"이름 없는 작품":""};
 const daySec=d=>sess.filter(x=>x.date===d).reduce((a,x)=>a+num(x.sec),0);
